@@ -17,7 +17,10 @@
 #
 # No explicit timestamps are written (Prometheus convention: samples take the
 # scrape time). sindan_wifi_scan_timestamp_seconds carries the time of the last
-# successful collection so stale data can be detected and alerted on.
+# successful collection so stale data can be detected and alerted on, and
+# sindan_wifi_neighbor_last_seen_timestamp_seconds (same labels as the RSSI
+# series) the time of the collection that last saw each AP. Their change marks
+# a new scan, for stores that poll more often than the scan interval.
 #
 # The identity of the observation point comes from the scrape target
 # (instance label), so no host label is emitted here.
@@ -83,13 +86,22 @@ BEGIN {
 }
 # BSSID SSID Mode Band Channel Bandwidth Security RSSI
 $1 != "" && $8 ~ /^-?[0-9]+(\.[0-9]+)?$/ {
-  printf "sindan_wifi_neighbor_rssi_dbm{ifname=\"%s\",bssid=\"%s\",ssid=\"%s\",mode=\"%s\",band=\"%s\",channel=\"%s\",bandwidth=\"%s\",security=\"%s\"} %s\n", \
-         esc(ifname), esc($1), esc($2), esc($3), esc($4), esc($5), esc($6), esc($7), $8
+  lbl[n] = sprintf("ifname=\"%s\",bssid=\"%s\",ssid=\"%s\",mode=\"%s\",band=\"%s\",channel=\"%s\",bandwidth=\"%s\",security=\"%s\"", \
+                   esc(ifname), esc($1), esc($2), esc($3), esc($4), esc($5), esc($6), esc($7))
+  printf "sindan_wifi_neighbor_rssi_dbm{%s} %s\n", lbl[n], $8
   n++
 }
 END {
   ok = (n > 0) ? 1 : 0
   ts = ok ? now : last_ok
+  # Same labels as the RSSI series, so a store that merges same-label series
+  # into one document (perfSONAR logstash) can pick one sample per scan.
+  if (n > 0) {
+    print "# HELP sindan_wifi_neighbor_last_seen_timestamp_seconds Unix time of the latest collection that saw this neighbour AP."
+    print "# TYPE sindan_wifi_neighbor_last_seen_timestamp_seconds gauge"
+    for (i = 0; i < n; i++)
+      printf "sindan_wifi_neighbor_last_seen_timestamp_seconds{%s} %s\n", lbl[i], now
+  }
   print "# HELP sindan_wifi_neighbors Number of neighbour APs in the latest Wi-Fi scan."
   print "# TYPE sindan_wifi_neighbors gauge"
   printf "sindan_wifi_neighbors{ifname=\"%s\"} %d\n", esc(ifname), n
