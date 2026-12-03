@@ -949,6 +949,241 @@
       }
     },
     {
+      "type": "timeseries",
+      "title": "Wi-Fi link before each test",
+      "description": "iw link of the bound interface right before each speedtest: signal (dBm, left) and tx/rx bitrate (Mbps, right), per SSID/BSSID.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_link_signal_dbm AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} signal {{term meta.labels.bssid.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "max",
+              "field": "values.sindan_speedtest_link_signal_dbm.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "20",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_link_signal_dbm AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} tx bitrate {{term meta.labels.bssid.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "max",
+              "field": "values.sindan_speedtest_link_tx_bitrate_mbps.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "20",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_link_signal_dbm AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} rx bitrate {{term meta.labels.bssid.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "max",
+              "field": "values.sindan_speedtest_link_rx_bitrate_mbps.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "20",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 5,
+            "spanNulls": 5400000,
+            "fillOpacity": 0,
+            "axisLabel": "Mbps"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* signal .*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: dBm"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "dBm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* (tx|rx) bitrate .*"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "id": 13,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 8
+      }
+    },
+    {
       "type": "row",
       "title": "Tests (selected time range)",
       "collapsed": false,
@@ -960,7 +1195,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 30,
         "w": 24,
         "h": 1
       }
@@ -1006,7 +1241,9 @@
               "values.sindan_speedtest_upload_mbps.val": true,
               "values.sindan_speedtest_ping_ms.val": true,
               "values.sindan_speedtest_jitter_ms.val": true,
-              "meta.labels.interface": true
+              "meta.labels.interface": true,
+              "meta.labels.ssid": true,
+              "meta.labels.bssid": true
             },
             "renameByName": {
               "meta.labels.endpoint": "Endpoint",
@@ -1017,7 +1254,9 @@
               "values.sindan_speedtest_upload_mbps.val": "Upload (Mbps)",
               "values.sindan_speedtest_ping_ms.val": "Ping (ms)",
               "values.sindan_speedtest_jitter_ms.val": "Jitter (ms)",
-              "meta.labels.interface": "Interface"
+              "meta.labels.interface": "Interface",
+              "meta.labels.ssid": "SSID",
+              "meta.labels.bssid": "BSSID"
             }
           }
         },
@@ -1048,7 +1287,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 31,
         "w": 24,
         "h": 9
       }

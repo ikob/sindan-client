@@ -214,9 +214,10 @@ function cmdset_speedtest() {
     return 1
   fi
   local layer=$1 pver=$2 type=$3 target=$4 count=$5
-  local ver ipv result string speedtest_ans stat prefix
+  local ver ipv result string speedtest_ans stat prefix link=""
   result=$FAIL
   string=" speedtest to extarnal server: $target by $pver"
+  [ -n "${DEVNAME:-}" ] && link=$(get_link_snapshot "$DEVNAME")
   if speedtest_ans=$(do_speedtest "$target"); then
     result=$SUCCESS
   else
@@ -263,11 +264,34 @@ function cmdset_speedtest() {
     string="$string\n  status: ng ($stat)"
   fi
   if [ -n "${PROM_TEXTFILE_DIR:-}" ]; then
-    write_speedtest_metrics "$target" "${DEVNAME:-}" "$result" "$speedtest_ans"
+    write_speedtest_metrics "$target" "${DEVNAME:-}" "$result" "$speedtest_ans" "$link"
   fi
   if [ "$VERBOSE" = "yes" ]; then
     echo -e "$string"
   fi
+}
+
+# Link-layer state of an interface just before a speedtest, as one line of
+# raw values separated by \x1f (unit separator, so empty fields stay
+# distinct; a field is empty when not applicable or unknown):
+#   <ssid> <bssid> <freq MHz> <signal dBm> <tx bitrate Mbps> <rx bitrate Mbps> <speed Mbps>
+# Wi-Fi from `iw dev <dev> link`; speed is the sysfs link speed (Ethernet).
+# get_link_snapshot <devname>
+function get_link_snapshot() {
+  local dev=$1 ssid="" bssid="" freq="" sig="" tx="" rx="" speed=""
+  if [ -d "/sys/class/net/$dev/wireless" ]; then
+    IFS=$'\x1f' read -r ssid bssid freq sig tx rx < <(iw dev "$dev" link 2>/dev/null |
+      awk '/^Connected to/ { b = $3 }
+           /^[ \t]*SSID:/ { sub(/^[ \t]*SSID: /, ""); s = $0 }
+           /^[ \t]*freq:/ { f = $2 }
+           /^[ \t]*signal:/ { g = $2 }
+           /^[ \t]*tx bitrate:/ { t = $3 }
+           /^[ \t]*rx bitrate:/ { r = $3 }
+           END { printf "%s\037%s\037%s\037%s\037%s\037%s\n", s, b, f, g, t, r }')
+  fi
+  speed=$(cat "/sys/class/net/$dev/speed" 2>/dev/null)
+  [[ $speed =~ ^[0-9]+$ ]] && [ "$speed" -gt 0 ] || speed=""
+  printf '%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\n' "$ssid" "$bssid" "$freq" "$sig" "$tx" "$rx" "$speed"
 }
 
 # iNonius speedtest to the target URL bound to an additional interface
@@ -279,14 +303,15 @@ function cmdset_speedtest_dev() {
     echo "ERROR: cmdset_speedtest_dev <target_url> <devname>." 1>&2
     return 1
   fi
-  local target=$1 dev=$2 result=$FAIL speedtest_ans stat=0
+  local target=$1 dev=$2 result=$FAIL speedtest_ans stat=0 link
+  link=$(get_link_snapshot "$dev")
   if speedtest_ans=$(do_speedtest "$target" "$dev"); then
     result=$SUCCESS
   else
     stat=$?
   fi
   if [ -n "${PROM_TEXTFILE_DIR:-}" ]; then
-    write_speedtest_metrics "$target" "$dev" "$result" "$speedtest_ans"
+    write_speedtest_metrics "$target" "$dev" "$result" "$speedtest_ans" "$link"
   fi
   if [ "$VERBOSE" = "yes" ]; then
     if [ "$result" = "$SUCCESS" ]; then
@@ -331,15 +356,21 @@ function prom_esc() {
 # time, so the measurement time is sindan_speedtest_timestamp_seconds. When
 # the test failed, this pair's previous values are kept and only
 # sindan_speedtest_success drops to 0.
-# write_speedtest_metrics <endpoint> <interface> <result> [<inonius json>]
+# <link> is get_link_snapshot of the interface taken before the test: its
+# ssid/bssid become labels of the result and link series, its numbers the
+# sindan_speedtest_link_* series (only the values that are known).
+# write_speedtest_metrics <endpoint> <interface> <result> [<inonius json> [<link>]]
 function write_speedtest_metrics() {
   if [ $# -lt 3 ]; then
-    echo "ERROR: write_speedtest_metrics <endpoint> <interface> <result> [<json>]." 1>&2
+    echo "ERROR: write_speedtest_metrics <endpoint> <interface> <result> [<json> [<link>]]." 1>&2
     return 1
   fi
-  local ep=$1 res=$3 json=${4:-}
-  local dir=$PROM_TEXTFILE_DIR out eep key ok=0 now rows lines l tmp
+  local ep=$1 res=$3 json=${4:-} link=${5:-}
+  local dir=$PROM_TEXTFILE_DIR out eep key ok=0 now rows lines l lk tmp
   local kind v a b c d e f g
+  local lssid lbssid lfreq lsig ltx lrx lspeed
+  IFS=$'\x1f' read -r lssid lbssid lfreq lsig ltx lrx lspeed <<< "$link"
+  lk="ssid=\"$(prom_esc "$lssid")\",bssid=\"$(prom_esc "$lbssid")\""
   out="$dir/sindan_speedtest.prom"
   eep=$(prom_esc "$ep")
   key="endpoint=\"$eep\",interface=\"$(prom_esc "$2")\""
@@ -367,7 +398,7 @@ function write_speedtest_metrics() {
     while IFS=$'\t' read -r kind v a b c d e f g; do
       case "$kind" in
         result)
-          l="$key,ip_version=\"$(prom_esc "$v")\",server=\"$(prom_esc "$a")\",org=\"$(prom_esc "$b")\""
+          l="$key,ip_version=\"$(prom_esc "$v")\",server=\"$(prom_esc "$a")\",org=\"$(prom_esc "$b")\",$lk"
           [[ $d =~ ^-?[0-9.eE+]+$ ]] && lines+="sindan_speedtest_download_mbps{$l} $d"$'\n'
           [[ $e =~ ^-?[0-9.eE+]+$ ]] && lines+="sindan_speedtest_upload_mbps{$l} $e"$'\n'
           [[ $f =~ ^-?[0-9.eE+]+$ ]] && lines+="sindan_speedtest_ping_ms{$l} $f"$'\n'
@@ -380,6 +411,12 @@ function write_speedtest_metrics() {
           ;;
       esac
     done <<< "$rows"
+    l="$key,$lk"
+    [[ $lspeed =~ ^[0-9.]+$ ]] && lines+="sindan_speedtest_link_speed_mbps{$l} $lspeed"$'\n'
+    [[ $ltx =~ ^[0-9.]+$ ]] && lines+="sindan_speedtest_link_tx_bitrate_mbps{$l} $ltx"$'\n'
+    [[ $lrx =~ ^[0-9.]+$ ]] && lines+="sindan_speedtest_link_rx_bitrate_mbps{$l} $lrx"$'\n'
+    [[ $lsig =~ ^-?[0-9.]+$ ]] && lines+="sindan_speedtest_link_signal_dbm{$l} $lsig"$'\n'
+    [[ $lfreq =~ ^[0-9.]+$ ]] && lines+="sindan_speedtest_link_frequency_mhz{$l} $lfreq"$'\n'
   else
     # Keep this pair's previous measurement series.
     lines+=$(grep -v '^#' "$out" 2>/dev/null | grep -F "{$key" |
@@ -398,6 +435,11 @@ function write_speedtest_metrics() {
       h["sindan_speedtest_jitter_ms"]="Jitter of the latest iNonius speedtest, as reported (ms)."
       h["sindan_speedtest_timestamp_seconds"]="Unix time of the latest iNonius speedtest result, as reported."
       h["sindan_speedtest_mss"]="TCP MSS reported for the latest iNonius speedtest."
+      h["sindan_speedtest_link_speed_mbps"]="Link speed of the interface (sysfs) before the latest iNonius speedtest (Mbps)."
+      h["sindan_speedtest_link_tx_bitrate_mbps"]="Wi-Fi tx bitrate (iw link) before the latest iNonius speedtest (Mbps)."
+      h["sindan_speedtest_link_rx_bitrate_mbps"]="Wi-Fi rx bitrate (iw link) before the latest iNonius speedtest (Mbps)."
+      h["sindan_speedtest_link_signal_dbm"]="Wi-Fi signal (iw link) before the latest iNonius speedtest (dBm)."
+      h["sindan_speedtest_link_frequency_mhz"]="Wi-Fi frequency (iw link) before the latest iNonius speedtest (MHz)."
       h["sindan_speedtest_success"]="1 if the latest iNonius speedtest against this endpoint over this interface returned results."
       h["sindan_speedtest_last_run_timestamp_seconds"]="Unix time of the latest iNonius speedtest attempt against this endpoint over this interface."
     }
