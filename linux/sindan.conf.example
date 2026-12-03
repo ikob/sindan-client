@@ -76,6 +76,12 @@ readonly ST_SRVS="https://api.inonius.net/"
 # every few minutes, and a speedtest loads the link.
 readonly ST_INTERVAL=0
 
+# optional: additional interfaces (comma separated, e.g. "wlan0") on which the
+# same ST_SRVS are measured right after SINDAN's own speedtest, bound to the
+# interface (inonius_v3cli -i). Exported as metrics only (PROM_TEXTFILE_DIR,
+# label interface); the SINDAN logs are unchanged. Empty: none.
+readonly ST_EXTRA_DEVNAMES=""
+
 # optional: directory for Prometheus textfile metrics (node_exporter textfile
 # collector). When set, speedtest results are also written there
 # (sindan_speedtest.prom). Empty: disabled.

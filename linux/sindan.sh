@@ -1145,6 +1145,13 @@ if [ "$v4addr_type" = "private" ] || [ "$v4addr_type" = "global" ] ||	\
 
       count=$(( count + 1 ))
     done
+
+    # The same endpoints bound to additional interfaces (metrics only)
+    for dev in $(echo "${ST_EXTRA_DEVNAMES:-}" | sed 's/,/ /g'); do
+      for target in $(echo "$ST_SRVS" | sed 's/,/ /g'); do
+        cmdset_speedtest_dev "$target" "$dev"
+      done
+    done
   fi
 fi
 

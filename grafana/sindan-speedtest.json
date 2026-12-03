@@ -50,8 +50,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -60,6 +60,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "3",
               "type": "terms",
@@ -137,8 +149,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -147,6 +159,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "3",
               "type": "terms",
@@ -224,8 +248,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -234,6 +258,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "3",
               "type": "terms",
@@ -311,8 +347,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -321,6 +357,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "3",
               "type": "terms",
@@ -398,8 +446,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -408,6 +456,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -473,8 +533,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_success AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_success AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -483,6 +543,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -590,8 +662,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "Download IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} Download IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -600,6 +672,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "3",
               "type": "terms",
@@ -631,8 +715,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "Upload IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} Upload IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -641,6 +725,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "3",
               "type": "terms",
@@ -715,8 +811,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "Ping IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} Ping IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -725,6 +821,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "3",
               "type": "terms",
@@ -756,8 +864,8 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
-          "alias": "Jitter IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "alias": "{{term meta.labels.interface.keyword}} Jitter IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -766,6 +874,18 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
             {
               "id": "3",
               "type": "terms",
@@ -857,7 +977,7 @@
             "uid": "${ds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
           "alias": "",
           "metrics": [
             {
@@ -885,7 +1005,8 @@
               "values.sindan_speedtest_download_mbps.val": true,
               "values.sindan_speedtest_upload_mbps.val": true,
               "values.sindan_speedtest_ping_ms.val": true,
-              "values.sindan_speedtest_jitter_ms.val": true
+              "values.sindan_speedtest_jitter_ms.val": true,
+              "meta.labels.interface": true
             },
             "renameByName": {
               "meta.labels.endpoint": "Endpoint",
@@ -895,7 +1016,8 @@
               "values.sindan_speedtest_download_mbps.val": "Download (Mbps)",
               "values.sindan_speedtest_upload_mbps.val": "Upload (Mbps)",
               "values.sindan_speedtest_ping_ms.val": "Ping (ms)",
-              "values.sindan_speedtest_jitter_ms.val": "Jitter (ms)"
+              "values.sindan_speedtest_jitter_ms.val": "Jitter (ms)",
+              "meta.labels.interface": "Interface"
             }
           }
         },
@@ -977,6 +1099,37 @@
         "current": {},
         "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.endpoint.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_speedtest_success\", \"size\": 500}",
         "allValue": "*"
+      },
+      {
+        "name": "interface",
+        "label": "Interface",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${ds}"
+        },
+        "hide": 0,
+        "query": {
+          "find": "terms",
+          "field": "meta.labels.interface.keyword",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_success",
+          "size": 500
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "allValue": "*",
+        "options": []
       }
     ]
   }
