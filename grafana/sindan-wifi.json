@@ -1,0 +1,1676 @@
+{
+  "title": "SINDAN Wi-Fi neighbours",
+  "uid": "sindan-wifi-neighbours",
+  "description": "SINDAN Wi-Fi exporter (perfSONAR Testpoint add-on, wifi_exporter) via the archive's host-metrics poll.",
+  "tags": [
+    "SINDAN",
+    "perfSONAR",
+    "Wi-Fi"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "version": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "grafana-opensearch-datasource",
+        "regex": "/Exporter Metrics/",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${ds}"
+        },
+        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"meta.id.keyword\", \"query\": \"_exists_:values.sindan_wifi_neighbors\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"meta.id.keyword\", \"query\": \"_exists_:values.sindan_wifi_neighbors\", \"size\": 500}",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {}
+      },
+      {
+        "name": "band",
+        "label": "Band",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${ds}"
+        },
+        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.band.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.band.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm\", \"size\": 500}",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {},
+        "allValue": "*"
+      },
+      {
+        "name": "ssid",
+        "label": "SSID",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${ds}"
+        },
+        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.ssid.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:$band\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.ssid.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:$band\", \"size\": 500}",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {},
+        "allValue": "*"
+      },
+      {
+        "name": "bssid",
+        "label": "BSSID",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${ds}"
+        },
+        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.bssid.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:$band AND meta.labels.ssid.keyword:$ssid\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.bssid.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:$band AND meta.labels.ssid.keyword:$ssid\", \"size\": 500}",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": false,
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Scan health",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Neighbour APs",
+      "description": "Radios (guessed: BSSIDs grouped by all but the last hex digit; a multi-SSID AP has one BSSID per SSID). Now = seen in the latest 15 minutes (one or two scans); In range = seen at any time in the selected range.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND @timestamp:[now-15m TO now]",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Now"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "In range"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8d87"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "distinctCount"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "transformations": [
+        {
+          "id": "formatString",
+          "options": {
+            "stringField": "meta.labels.bssid.keyword",
+            "outputFormat": "Substring",
+            "substringStart": 0,
+            "substringEnd": 16
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Count": true
+            }
+          }
+        }
+      ],
+      "id": 2,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Last scan",
+      "description": "Arrival of the latest scan at the archive (within one poll, 10 s, of the scan).",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_scan_timestamp_seconds AND (values.sindan_wifi_scan_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_wifi_scan_timestamp_seconds.rate))",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "max",
+              "field": "@timestamp"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "unit": "dateTimeFromNow"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "max"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "id": 3,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Latest scan",
+      "description": "Whether the latest collection returned neighbour APs.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_scan_timestamp_seconds AND (values.sindan_wifi_scan_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_wifi_scan_timestamp_seconds.rate))",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "min",
+              "field": "values.sindan_wifi_scan_success.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "✓ OK",
+                  "color": "#2f9e44",
+                  "index": 0
+                },
+                "0": {
+                  "text": "✗ No APs",
+                  "color": "#d64545",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2f9e44",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "id": 4,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Scans in range",
+      "description": "Number of scans in the selected time range.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_scan_timestamp_seconds AND (values.sindan_wifi_scan_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_wifi_scan_timestamp_seconds.rate))",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "id": 5,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Neighbour BSSIDs per scan",
+      "description": "One point per scan. Counts BSSIDs (one per SSID per radio), as reported by the exporter.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_scan_timestamp_seconds AND (values.sindan_wifi_scan_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_wifi_scan_timestamp_seconds.rate))",
+          "alias": "BSSIDs",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "max",
+              "field": "values.sindan_wifi_neighbors.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "unit": "none",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 5,
+            "spanNulls": 1500000,
+            "fillOpacity": 0,
+            "axisLabel": "BSSIDs"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 6,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 7
+      }
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "Channel congestion (latest 15 min)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "barchart",
+      "title": "Radios per channel, 2.4 GHz",
+      "description": "Distinct radios (guessed, see Neighbour APs) seen per channel in the latest 15 minutes. Strong = RSSI >= -70 dBm.",
+      "timeFrom": "15m",
+      "hideTimeOverride": false,
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:\"2.4G\"",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "filters",
+              "settings": {
+                "filters": [
+                  {
+                    "query": "*",
+                    "label": "All radios"
+                  },
+                  {
+                    "query": "values.sindan_wifi_neighbor_rssi_dbm.val:>=-70",
+                    "label": "Strong radios"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.channel.keyword",
+              "settings": {
+                "size": "64",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "formatString",
+          "options": {
+            "stringField": "meta.labels.bssid.keyword",
+            "outputFormat": "Substring",
+            "substringStart": 0,
+            "substringEnd": 16
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "filter": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "meta.labels.channel.keyword": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "meta.labels.bssid.keyword": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "distinctCount"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "filter",
+            "rowField": "meta.labels.channel.keyword",
+            "valueField": "meta.labels.bssid.keyword (distinctCount)",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "meta.labels.channel.keyword\\filter": "Channel"
+            }
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "Channel",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Channel"
+              }
+            ]
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "Channel",
+                "destinationType": "string"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8e8d87"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "axisLabel": "Radios"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Strong radios"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Channel",
+        "orientation": "vertical",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "barRadius": 0.1,
+        "showValue": "never",
+        "stacking": "none",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "id": 8,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Radios per channel, 5 GHz",
+      "description": "Distinct radios (guessed, see Neighbour APs) seen per channel in the latest 15 minutes. Strong = RSSI >= -70 dBm.",
+      "timeFrom": "15m",
+      "hideTimeOverride": false,
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:\"5G\"",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "filters",
+              "settings": {
+                "filters": [
+                  {
+                    "query": "*",
+                    "label": "All radios"
+                  },
+                  {
+                    "query": "values.sindan_wifi_neighbor_rssi_dbm.val:>=-70",
+                    "label": "Strong radios"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.channel.keyword",
+              "settings": {
+                "size": "64",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "formatString",
+          "options": {
+            "stringField": "meta.labels.bssid.keyword",
+            "outputFormat": "Substring",
+            "substringStart": 0,
+            "substringEnd": 16
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "filter": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "meta.labels.channel.keyword": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "meta.labels.bssid.keyword": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "distinctCount"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "filter",
+            "rowField": "meta.labels.channel.keyword",
+            "valueField": "meta.labels.bssid.keyword (distinctCount)",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "meta.labels.channel.keyword\\filter": "Channel"
+            }
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "Channel",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Channel"
+              }
+            ]
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "Channel",
+                "destinationType": "string"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8e8d87"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "axisLabel": "Radios"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Strong radios"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Channel",
+        "orientation": "vertical",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "barRadius": 0.1,
+        "showValue": "never",
+        "stacking": "none",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "id": 9,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "RSSI",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "status-history",
+      "title": "RSSI by BSSID ($ssid, $band)",
+      "description": "One row per BSSID (strongest 30 by average). Darker = stronger. Empty = not seen. Cells are at least 15 min, so each holds one or two scans.",
+      "interval": "15m",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND (values.sindan_wifi_neighbor_last_seen_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_wifi_neighbor_last_seen_timestamp_seconds.rate)) AND meta.labels.band.keyword:$band AND meta.labels.ssid.keyword:$ssid",
+          "alias": "{{meta.labels.ssid.keyword}} {{meta.labels.bssid.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "values.sindan_wifi_neighbor_rssi_dbm.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "30",
+                "order": "desc",
+                "orderBy": "1",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "4",
+              "type": "terms",
+              "field": "meta.labels.ssid.keyword",
+              "settings": {
+                "size": "1",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "2",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dBm",
+          "decimals": 0,
+          "min": -95,
+          "max": -35,
+          "color": {
+            "mode": "continuous-blues"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "rowHeight": 0.9,
+        "colWidth": 0.95,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 11,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 16
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "RSSI, $bssid",
+      "repeat": "bssid",
+      "repeatDirection": "h",
+      "maxPerRow": 3,
+      "description": "One point per scan; gaps = not seen.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND (values.sindan_wifi_neighbor_last_seen_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_wifi_neighbor_last_seen_timestamp_seconds.rate)) AND meta.labels.band.keyword:$band AND meta.labels.ssid.keyword:$ssid AND meta.labels.bssid.keyword:\"$bssid\"",
+          "alias": "RSSI",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "values.sindan_wifi_neighbor_rssi_dbm.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "unit": "dBm",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 5,
+            "spanNulls": 1500000,
+            "fillOpacity": 0,
+            "axisLabel": "dBm"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 12,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Inventory (selected time range)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "BSSIDs ($ssid, $band)",
+      "description": "Scans seen out of 'Scans in range' gives availability.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND (values.sindan_wifi_neighbor_last_seen_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_wifi_neighbor_last_seen_timestamp_seconds.rate)) AND meta.labels.band.keyword:$band AND meta.labels.ssid.keyword:$ssid",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            },
+            {
+              "id": "5",
+              "type": "max",
+              "field": "values.sindan_wifi_neighbor_rssi_dbm.val"
+            },
+            {
+              "id": "6",
+              "type": "avg",
+              "field": "values.sindan_wifi_neighbor_rssi_dbm.val"
+            },
+            {
+              "id": "7",
+              "type": "min",
+              "field": "values.sindan_wifi_neighbor_rssi_dbm.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.ssid.keyword",
+              "settings": {
+                "size": "500",
+                "order": "desc",
+                "orderBy": "5",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.bssid.keyword",
+              "settings": {
+                "size": "500",
+                "order": "desc",
+                "orderBy": "5",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "4",
+              "type": "terms",
+              "field": "meta.labels.band.keyword",
+              "settings": {
+                "size": "5",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "8",
+              "type": "terms",
+              "field": "meta.labels.channel.keyword",
+              "settings": {
+                "size": "5",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "terms",
+              "field": "meta.labels.security.keyword",
+              "settings": {
+                "size": "5",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "meta.labels.ssid.keyword": 0,
+              "meta.labels.bssid.keyword": 1,
+              "meta.labels.band.keyword": 2,
+              "meta.labels.channel.keyword": 3,
+              "meta.labels.security.keyword": 4,
+              "Count": 5,
+              "Max": 6,
+              "Average": 7,
+              "Min": 8
+            },
+            "renameByName": {
+              "meta.labels.ssid.keyword": "SSID",
+              "meta.labels.bssid.keyword": "BSSID",
+              "meta.labels.band.keyword": "Band",
+              "meta.labels.channel.keyword": "Channel",
+              "meta.labels.security.keyword": "Security",
+              "Count": "Scans seen",
+              "Max": "Max dBm",
+              "Average": "Avg dBm",
+              "Min": "Min dBm"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*dBm"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "unit",
+                "value": "dBm"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Max dBm",
+            "desc": true
+          }
+        ]
+      },
+      "id": 14,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "BSSIDs by security",
+      "description": "Distinct BSSIDs in the selected time range.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:$band",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "cardinality",
+              "field": "meta.labels.bssid.keyword"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.security.keyword",
+              "settings": {
+                "size": "20",
+                "order": "desc",
+                "orderBy": "1",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "meta.labels.security.keyword": "Security",
+              "Unique Count": "BSSIDs"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "Security",
+        "orientation": "horizontal",
+        "barWidth": 0.7,
+        "barRadius": 0.1,
+        "showValue": "auto",
+        "stacking": "none",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 15,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "BSSIDs by Wi-Fi generation",
+      "description": "Distinct BSSIDs in the selected time range.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:$band",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "cardinality",
+              "field": "meta.labels.bssid.keyword"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.mode.keyword",
+              "settings": {
+                "size": "20",
+                "order": "desc",
+                "orderBy": "1",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "meta.labels.mode.keyword": "Wi-Fi",
+              "Unique Count": "BSSIDs"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "Wi-Fi",
+        "orientation": "horizontal",
+        "barWidth": 0.7,
+        "barRadius": 0.1,
+        "showValue": "auto",
+        "stacking": "none",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 16,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 56,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "BSSIDs by channel width (MHz)",
+      "description": "Distinct BSSIDs in the selected time range.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_wifi_neighbor_rssi_dbm AND meta.labels.band.keyword:$band",
+          "alias": "",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "cardinality",
+              "field": "meta.labels.bssid.keyword"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.labels.bandwidth.keyword",
+              "settings": {
+                "size": "20",
+                "order": "desc",
+                "orderBy": "1",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "meta.labels.bandwidth.keyword": "MHz",
+              "Unique Count": "BSSIDs"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "MHz",
+        "orientation": "horizontal",
+        "barWidth": 0.7,
+        "barRadius": 0.1,
+        "showValue": "auto",
+        "stacking": "none",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 17,
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 56,
+        "w": 8,
+        "h": 8
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}
