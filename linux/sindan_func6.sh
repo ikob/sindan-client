@@ -257,8 +257,115 @@ function cmdset_speedtest() {
   else
     string="$string\n  status: ng ($stat)"
   fi
+  if [ -n "${PROM_TEXTFILE_DIR:-}" ]; then
+    write_speedtest_metrics "$target" "$result" "$speedtest_ans"
+  fi
   if [ "$VERBOSE" = "yes" ]; then
     echo -e "$string"
   fi
+}
+
+# Whether a speedtest is due: always when ST_INTERVAL is unset or 0, else at
+# most once per ST_INTERVAL seconds (the time of the last attempt is kept in
+# ST_STAMPFILE). sindan.sh runs every few minutes; a speedtest loads the link.
+# speedtest_due
+function speedtest_due() {
+  local interval=${ST_INTERVAL:-0} stamp=${ST_STAMPFILE:-/tmp/sindan_speedtest.stamp}
+  local now last
+  [ "$interval" -gt 0 ] 2>/dev/null || return 0
+  now=$(date +%s)
+  last=$(cat "$stamp" 2>/dev/null)
+  [[ $last =~ ^[0-9]+$ ]] || last=0
+  [ $(( now - last )) -ge "$interval" ] || return 1
+  echo "$now" > "$stamp"
+  return 0
+}
+
+# Escape a Prometheus label value.
+# prom_esc <value>
+function prom_esc() {
+  local v=${1//\\/\\\\}
+  v=${v//\"/\\\"}
+  printf '%s' "${v//$'\n'/\\n}"
+}
+
+# Export the iNonius speedtest result of one endpoint as Prometheus textfile
+# metrics in ${PROM_TEXTFILE_DIR}/sindan_speedtest.prom (node_exporter textfile
+# collector format), merged with the other endpoints already in the file.
+# Values are as inonius_v3cli reports them (Mbps, ms). Samples take the scrape
+# time, so the measurement time is sindan_speedtest_timestamp_seconds. When
+# the test failed, this endpoint's previous values are kept and only
+# sindan_speedtest_success drops to 0.
+# write_speedtest_metrics <endpoint> <result> [<inonius json>]
+function write_speedtest_metrics() {
+  if [ $# -lt 2 ]; then
+    echo "ERROR: write_speedtest_metrics <endpoint> <result> [<json>]." 1>&2
+    return 1
+  fi
+  local ep=$1 res=$2 json=${3:-}
+  local dir=$PROM_TEXTFILE_DIR out eep ok=0 now rows lines l tmp
+  local kind v a b c d e f g
+  out="$dir/sindan_speedtest.prom"
+  eep=$(prom_esc "$ep")
+  now=$(date +%s)
+  mkdir -p "$dir" || return 1
+  [ "$res" = "$SUCCESS" ] && ok=1
+
+  # Series of the other endpoints, unchanged.
+  lines=$(grep -v '^#' "$out" 2>/dev/null | grep -v -F "endpoint=\"$eep\"")$'\n'
+  if [ "$ok" = 1 ]; then
+    # result <ipver> <server> <org> <timestamp> <download> <upload> <ping> <jitter>
+    # mss    <ipver> <mss>
+    rows=$(jq -r '
+      . as $d
+      | ( $d.result[]?
+          | (.speedtest_type // "" | ascii_downcase | ltrimstr("ipv")) as $v
+          | ["result", $v, (.server // ""), ($d["ipv" + $v + "_info"].org // ""),
+             (.timestamp // $d.timestamp // ""), (.download // ""),
+             (.upload // ""), (.ping // ""), (.jitter // "")] ),
+        ( ("4", "6") as $v | $d["ipv" + $v + "_info"].mss? // empty
+          | ["mss", $v, .] )
+      | map(tostring) | join("\t")' <<< "$json" 2>/dev/null)
+    while IFS=$'\t' read -r kind v a b c d e f g; do
+      case "$kind" in
+        result)
+          l="endpoint=\"$eep\",ip_version=\"$(prom_esc "$v")\",server=\"$(prom_esc "$a")\",org=\"$(prom_esc "$b")\""
+          [[ $d =~ ^-?[0-9.eE+]+$ ]] && lines+="sindan_speedtest_download_mbps{$l} $d"$'\n'
+          [[ $e =~ ^-?[0-9.eE+]+$ ]] && lines+="sindan_speedtest_upload_mbps{$l} $e"$'\n'
+          [[ $f =~ ^-?[0-9.eE+]+$ ]] && lines+="sindan_speedtest_ping_ms{$l} $f"$'\n'
+          [[ $g =~ ^-?[0-9.eE+]+$ ]] && lines+="sindan_speedtest_jitter_ms{$l} $g"$'\n'
+          [[ $c =~ ^[0-9]+$ ]] && lines+="sindan_speedtest_timestamp_seconds{$l} $c"$'\n'
+          ;;
+        mss)
+          [[ $a =~ ^[0-9]+$ ]] && \
+            lines+="sindan_speedtest_mss{endpoint=\"$eep\",ip_version=\"$(prom_esc "$v")\"} $a"$'\n'
+          ;;
+      esac
+    done <<< "$rows"
+  else
+    # Keep this endpoint's previous measurement series.
+    lines+=$(grep -v '^#' "$out" 2>/dev/null | grep -F "endpoint=\"$eep\"" |
+             grep -v -e '^sindan_speedtest_success{' \
+                     -e '^sindan_speedtest_last_run_timestamp_seconds{')$'\n'
+  fi
+  lines+="sindan_speedtest_success{endpoint=\"$eep\"} $ok"$'\n'
+  lines+="sindan_speedtest_last_run_timestamp_seconds{endpoint=\"$eep\"} $now"$'\n'
+
+  tmp=$(mktemp "$dir/.sindan_speedtest.prom.XXXXXX") || return 1
+  printf '%s' "$lines" | grep . | LC_ALL=C sort -s -t'{' -k1,1 | awk -F'{' '
+    BEGIN {
+      h["sindan_speedtest_download_mbps"]="Download throughput of the latest iNonius speedtest, as reported (Mbps)."
+      h["sindan_speedtest_upload_mbps"]="Upload throughput of the latest iNonius speedtest, as reported (Mbps)."
+      h["sindan_speedtest_ping_ms"]="Ping of the latest iNonius speedtest, as reported (ms)."
+      h["sindan_speedtest_jitter_ms"]="Jitter of the latest iNonius speedtest, as reported (ms)."
+      h["sindan_speedtest_timestamp_seconds"]="Unix time of the latest iNonius speedtest result, as reported."
+      h["sindan_speedtest_mss"]="TCP MSS reported for the latest iNonius speedtest."
+      h["sindan_speedtest_success"]="1 if the latest iNonius speedtest against this endpoint returned results."
+      h["sindan_speedtest_last_run_timestamp_seconds"]="Unix time of the latest iNonius speedtest attempt against this endpoint."
+    }
+    $1 != name { name = $1; printf "# HELP %s %s\n# TYPE %s gauge\n", name, h[name], name }
+    { print }' > "$tmp" || { rm -f "$tmp"; return 1; }
+  chmod 644 "$tmp"
+  mv -f "$tmp" "$out"
 }
 

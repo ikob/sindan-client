@@ -132,11 +132,13 @@ layer="datalink"
 # Get ifname
 ifname=$(get_ifname "$IFTYPE")
 
-if [ "$IFTYPE" = "Wi-Fi" ]; then
-  # Get WLAN environment
-  wlan_environment=$(get_wlan_environment "$ifname")
+# Get WLAN environment: on the target interface when it is Wi-Fi, or on
+# WLAN_SCAN_DEVNAME when set (e.g. diagnose over Ethernet while a separate,
+# unassociated Wi-Fi interface only scans the neighbourhood).
+if [ "$IFTYPE" = "Wi-Fi" ] || [ -n "${WLAN_SCAN_DEVNAME:-}" ]; then
+  wlan_environment=$(get_wlan_environment "${WLAN_SCAN_DEVNAME:-$ifname}")
   if [ -n "$wlan_environment" ]; then
-    write_json "$layer" "$IFTYPE" wlan_environment "$INFO" self                \
+    write_json "$layer" Wi-Fi wlan_environment "$INFO" self                  \
                "$wlan_environment" 0
   fi
 fi
@@ -1132,8 +1134,8 @@ fi
 if [ "$v4addr_type" = "private" ] || [ "$v4addr_type" = "global" ] ||	\
    [ -n "$v6addrs" ]; then
 
-  # SPEEDTEST
-  if [ "$DO_SPEEDTEST" = "yes" ]; then
+  # SPEEDTEST (at most once per ST_INTERVAL seconds, when set)
+  if [ "$DO_SPEEDTEST" = "yes" ] && speedtest_due; then
 
     count=0
     for target in $(echo "$ST_SRVS" | sed 's/,/ /g'); do

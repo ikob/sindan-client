@@ -28,7 +28,8 @@ Two deliberate differences from prometheus_parse.rb:
   - non-finite values (NaN, +Inf) are dropped: JSON cannot carry them.
 
 Configuration (environment, or the matching --option):
-  PUSH_SCRAPE_URL   http://localhost:9100/metrics
+  PUSH_SCRAPE_URL   http://localhost:9100/metrics, or file:///<dir> for the
+                    *.prom files of a node_exporter textfile directory
   PUSH_META_ID      stable id of the observation point (required; perfSONAR
                     uses the address the archive polls)
   PUSH_OS_URL       e.g. https://172.27.160.35/opensearch (required)
@@ -203,6 +204,17 @@ class Spool:
 
 
 def scrape(url, timeout=20):
+    """HTTP(S) endpoint, a file, or a node_exporter textfile directory
+    (file:///dir: all *.prom files in it, like the textfile collector)."""
+    if url.startswith("file://"):
+        path = urllib.request.url2pathname(url[len("file://"):])
+        if os.path.isdir(path):
+            parts = []
+            for name in sorted(os.listdir(path)):
+                if name.endswith(".prom") and not name.startswith("."):
+                    with open(os.path.join(path, name), encoding="utf-8", errors="replace") as f:
+                        parts.append(f.read())
+            return "\n".join(parts)
     with urllib.request.urlopen(url, timeout=timeout) as r:
         return r.read().decode("utf-8", "replace")
 
