@@ -218,7 +218,7 @@ function cmdset_speedtest() {
   result=$FAIL
   string=" speedtest to extarnal server: $target by $pver"
   [ -n "${DEVNAME:-}" ] && link=$(get_link_snapshot "$DEVNAME")
-  if speedtest_ans=$(do_speedtest "$target"); then
+  if speedtest_ans=$(with_wlan_lock "${DEVNAME:-}" do_speedtest "$target"); then
     result=$SUCCESS
   else
     stat=$?
@@ -305,7 +305,7 @@ function cmdset_speedtest_dev() {
   fi
   local target=$1 dev=$2 result=$FAIL speedtest_ans stat=0 link
   link=$(get_link_snapshot "$dev")
-  if speedtest_ans=$(do_speedtest "$target" "$dev"); then
+  if speedtest_ans=$(with_wlan_lock "$dev" do_speedtest "$target" "$dev"); then
     result=$SUCCESS
   else
     stat=$?

@@ -324,6 +324,30 @@ function get_wlan_quality() {
   return $?
 }
 
+# Run a command holding the Wi-Fi lock of <ifname>, so that uses of one radio
+# that disturb each other do not overlap: a scan takes the radio off channel
+# for seconds (traffic stalls, RTT x20), which would spoil a speedtest bound to
+# the same interface. The lock is a flock(1) on ${WLAN_LOCK_DIR}/<ifname>.lock
+# and works across processes and containers that share the directory. Without
+# WLAN_LOCK_DIR, flock, or a wireless <ifname>, the command just runs. After
+# WLAN_LOCK_WAIT seconds (default 300) it runs anyway, with a warning.
+# with_wlan_lock <ifname> <command> [<arg>...]
+function with_wlan_lock() {
+  local dev=$1
+  shift
+  if [ -z "${WLAN_LOCK_DIR:-}" ] || [ ! -d "/sys/class/net/$dev/wireless" ] ||
+     ! command -v flock >/dev/null 2>&1; then
+    "$@"
+    return $?
+  fi
+  mkdir -p "$WLAN_LOCK_DIR" 2>/dev/null
+  (
+    flock -w "${WLAN_LOCK_WAIT:-300}" 9 ||
+      echo "WARNING: Wi-Fi lock of $dev busy for ${WLAN_LOCK_WAIT:-300}s; going ahead." 1>&2
+    "$@"
+  ) 9>"$WLAN_LOCK_DIR/$dev.lock"
+}
+
 # Get the list of WLAN access points in range of the interface.
 # get_wlan_environment <ifname>
 function get_wlan_environment() {

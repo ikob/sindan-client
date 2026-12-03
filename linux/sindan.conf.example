@@ -82,6 +82,12 @@ readonly ST_INTERVAL=0
 # label interface); the SINDAN logs are unchanged. Empty: none.
 readonly ST_EXTRA_DEVNAMES=""
 
+# optional: directory of the Wi-Fi locks (<ifname>.lock, flock). Scans and
+# speedtests on one Wi-Fi interface hold its lock so they never overlap (a
+# scan stalls traffic for seconds); share the directory with sindan_exporter.sh
+# (WLAN_LOCK_DIR) when it scans the same interface. Empty: no locking.
+readonly WLAN_LOCK_DIR=""
+
 # optional: directory for Prometheus textfile metrics (node_exporter textfile
 # collector). When set, speedtest results are also written there
 # (sindan_speedtest.prom). Empty: disabled.

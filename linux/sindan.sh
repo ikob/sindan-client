@@ -136,7 +136,8 @@ ifname=$(get_ifname "$IFTYPE")
 # WLAN_SCAN_DEVNAME when set (e.g. diagnose over Ethernet while a separate,
 # unassociated Wi-Fi interface only scans the neighbourhood).
 if [ "$IFTYPE" = "Wi-Fi" ] || [ -n "${WLAN_SCAN_DEVNAME:-}" ]; then
-  wlan_environment=$(get_wlan_environment "${WLAN_SCAN_DEVNAME:-$ifname}")
+  wlan_environment=$(with_wlan_lock "${WLAN_SCAN_DEVNAME:-$ifname}"	\
+                     get_wlan_environment "${WLAN_SCAN_DEVNAME:-$ifname}")
   if [ -n "$wlan_environment" ]; then
     write_json "$layer" Wi-Fi wlan_environment "$INFO" self                  \
                "$wlan_environment" 0

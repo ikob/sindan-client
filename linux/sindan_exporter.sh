@@ -31,6 +31,9 @@
 #   WLAN_IF=wlan0                    Wi-Fi interface
 #   TEXTFILE_DIR=/tmp/sindan-metrics output directory
 #   WLAN_SCAN_TIMEOUT=30             real-scan timeout in seconds
+#   WLAN_LOCK_DIR=                   directory of the Wi-Fi locks shared with
+#                                    sindan.sh (empty: no locking)
+#   WLAN_LOCK_WAIT=300               seconds to wait for the lock
 #
 # version 0.1
 
@@ -53,6 +56,22 @@ with_timeout() {
     shift; "$@"
   fi
 }
+
+# --- Wi-Fi lock --------------------------------------------------------------
+# With WLAN_LOCK_DIR the collection holds the interface's Wi-Fi lock (see
+# with_wlan_lock in sindan_func1.sh), shared with sindan.sh, so a scan never
+# runs during a speedtest bound to the same interface. When the lock stays
+# busy for WLAN_LOCK_WAIT seconds this collection is skipped: the previous
+# metrics stay, and sindan_wifi_scan_timestamp_seconds shows their age.
+if [ -n "${WLAN_LOCK_DIR:-}" ] && [ -d "/sys/class/net/$WLAN_IF/wireless" ] &&
+   command -v flock >/dev/null 2>&1; then
+  mkdir -p "$WLAN_LOCK_DIR" || exit 1
+  exec 9>"$WLAN_LOCK_DIR/$WLAN_IF.lock"
+  if ! flock -w "${WLAN_LOCK_WAIT:-300}" 9; then
+    echo "sindan_exporter: Wi-Fi lock of $WLAN_IF busy for ${WLAN_LOCK_WAIT:-300}s; collection skipped" 1>&2
+    exit 0
+  fi
+fi
 
 # --- collect -----------------------------------------------------------------
 # Rows are tab-separated so SSIDs containing commas stay intact (iw escapes
