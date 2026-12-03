@@ -11,7 +11,9 @@
 # Neighbour list: first read the kernel's BSS cache ("iw dev <if> scan dump";
 # entries expire ~30s after they were last seen), so a scan just done by
 # sindan.sh or the OS is reused. Only if the cache is empty is a real scan
-# triggered (timeout-guarded, see get_wlan_environment). Run this script
+# triggered (timeout-guarded, see get_wlan_environment); while the interface
+# is associated (the cache then always holds the current AP) a real scan is
+# done every run, the cache being the fallback. Run this script
 # periodically (e.g. every 600s): the run interval is the upper bound on how
 # often it triggers a real scan.
 #
@@ -57,11 +59,22 @@ with_timeout() {
 # non-printable characters such as tab in SSIDs).
 TAB=$'\t'
 triggered=0
-rows=$(with_timeout 10 iw dev "$WLAN_IF" scan dump 2>/dev/null | parse_wlan_scan "$TAB")
+# While the interface is associated the cache always holds the current AP, so
+# it never looks empty: scan for real then, and fall back to the cache only if
+# that scan fails (e.g. the supplicant is busy).
+if with_timeout 10 iw dev "$WLAN_IF" link 2>/dev/null | grep -q '^Connected'; then
+  rows=""
+else
+  rows=$(with_timeout 10 iw dev "$WLAN_IF" scan dump 2>/dev/null | parse_wlan_scan "$TAB")
+fi
 if [ -z "$rows" ]; then
   triggered=1
   rows=$(with_timeout "${WLAN_SCAN_TIMEOUT:-30}" iw dev "$WLAN_IF" scan 2>/dev/null \
          | parse_wlan_scan "$TAB")
+  if [ -z "$rows" ]; then
+    triggered=0
+    rows=$(with_timeout 10 iw dev "$WLAN_IF" scan dump 2>/dev/null | parse_wlan_scan "$TAB")
+  fi
 fi
 
 # --- render ------------------------------------------------------------------
@@ -108,7 +121,7 @@ END {
   print "# HELP sindan_wifi_scan_success 1 if the latest collection returned neighbour APs."
   print "# TYPE sindan_wifi_scan_success gauge"
   printf "sindan_wifi_scan_success{ifname=\"%s\"} %d\n", esc(ifname), ok
-  print "# HELP sindan_wifi_scan_triggered 1 if the latest collection had to trigger a real scan (BSS cache was empty)."
+  print "# HELP sindan_wifi_scan_triggered 1 if the latest collection did a real scan (BSS cache empty, or the interface associated)."
   print "# TYPE sindan_wifi_scan_triggered gauge"
   printf "sindan_wifi_scan_triggered{ifname=\"%s\"} %d\n", esc(ifname), triggered
   if (ts != "") {
