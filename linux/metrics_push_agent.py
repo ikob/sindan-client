@@ -30,6 +30,8 @@ Two deliberate differences from prometheus_parse.rb:
 Configuration (environment, or the matching --option):
   PUSH_SCRAPE_URL   http://localhost:9100/metrics, or file:///<dir> for the
                     *.prom files of a node_exporter textfile directory
+  PUSH_SCRAPE_INSECURE yes = skip TLS verification of the scrape URL (e.g.
+                    https://localhost/perfsonar_host_exporter, self-signed)
   PUSH_META_ID      stable id of the observation point (required; perfSONAR
                     uses the address the archive polls)
   PUSH_OS_URL       e.g. https://172.27.160.35/opensearch (required)
@@ -203,7 +205,7 @@ class Spool:
             os.unlink(p)
 
 
-def scrape(url, timeout=20):
+def scrape(url, timeout=20, insecure=False):
     """HTTP(S) endpoint, a file, or a node_exporter textfile directory
     (file:///dir: all *.prom files in it, like the textfile collector)."""
     if url.startswith("file://"):
@@ -215,7 +217,12 @@ def scrape(url, timeout=20):
                     with open(os.path.join(path, name), encoding="utf-8", errors="replace") as f:
                         parts.append(f.read())
             return "\n".join(parts)
-    with urllib.request.urlopen(url, timeout=timeout) as r:
+    ctx = None
+    if insecure and url.startswith("https:"):
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    with urllib.request.urlopen(url, timeout=timeout, context=ctx) as r:
         return r.read().decode("utf-8", "replace")
 
 
@@ -227,6 +234,8 @@ def env(name, default=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--scrape-url", default=env("PUSH_SCRAPE_URL", "http://localhost:9100/metrics"))
+    ap.add_argument("--scrape-insecure", action="store_true",
+                    default=env("PUSH_SCRAPE_INSECURE") == "yes")
     ap.add_argument("--meta-id", default=env("PUSH_META_ID"))
     ap.add_argument("--os-url", default=env("PUSH_OS_URL"))
     ap.add_argument("--auth-file", default=env("PUSH_OS_AUTH_FILE"))
@@ -256,7 +265,7 @@ def main(argv=None):
     while True:
         start = time.time()
         try:
-            docs = fmt.documents(parse_exposition(scrape(a.scrape_url)), start)
+            docs = fmt.documents(parse_exposition(scrape(a.scrape_url, insecure=a.scrape_insecure)), start)
         except (OSError, urllib.error.URLError) as e:
             log(f"scrape {a.scrape_url} failed: {e}")
             docs = []
