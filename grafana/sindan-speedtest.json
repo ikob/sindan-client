@@ -750,7 +750,7 @@
               "showLegend": false,
               "style": {
                 "size": {
-                  "fixed": 20
+                  "fixed": 16
                 },
                 "opacity": 1,
                 "color": {
