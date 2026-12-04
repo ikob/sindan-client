@@ -111,6 +111,16 @@ readonly WLAN_LOCK_DIR=""
 # (sindan_speedtest.prom). Empty: disabled.
 readonly PROM_TEXTFILE_DIR=""
 
+# optional: directory for raw speedtest documents (one JSON file per test and
+# IP version: the result, the labels of the metrics, and the byte-count
+# windows of the download/upload when inonius_v3cli records them, i.e. the
+# ant fork with --window-bytes). Written by the interface-bound runs
+# (sindan_speedtest.sh, ST_EXTRA_DEVNAMES), for metrics_push_agent.py
+# (PUSH_DOC_DIR) to ship. Files older than ST_RAW_KEEP_DAYS are removed.
+# Empty: disabled.
+readonly ST_RAW_DIR=""
+readonly ST_RAW_KEEP_DAYS=7
+
 # upload urls
 readonly URL_CAMPAIGN="http://fluentd.sindan-net.com:8888/sindan.log_campaign"
 readonly URL_SINDAN="http://fluentd.sindan-net.com:8888/sindan.log"

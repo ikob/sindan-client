@@ -41,6 +41,15 @@ Configuration (environment, or the matching --option):
   PUSH_INTERVAL     60              seconds between scrapes
   PUSH_SPOOL_DIR    /var/lib/metrics-push-agent/spool
   PUSH_SPOOL_MAX    1440            batches kept (oldest dropped first)
+  PUSH_INDEX        index to write (default prometheus_<type>)
+
+Document mode (PUSH_DOC_DIR, instead of scraping): every *.json file in the
+directory is one document, sent as it is plus meta.id, in file-name order;
+the name of the last file accepted is kept in the spool directory, so the
+agent needs only read access to the directory and its writer removes old
+files (SINDAN's ST_RAW_DIR, raw speedtest documents).
+  PUSH_DOC_DIR      directory of the documents
+  PUSH_DOC_BATCH    20              documents per bulk request
 
   --once      one scrape + send, then exit
   --dry-run   print the ndjson bulk body instead of sending (implies --once)
@@ -226,6 +235,68 @@ def scrape(url, timeout=20, insecure=False):
         return r.read().decode("utf-8", "replace")
 
 
+class DocDir:
+    """*.json files of a directory, each one document, sent once in name order."""
+
+    def __init__(self, path, state_dir, meta_id, batch):
+        self.path, self.meta_id, self.batch = path, meta_id, batch
+        os.makedirs(state_dir, exist_ok=True)
+        self.state = os.path.join(state_dir, "last-sent")
+
+    def last(self):
+        try:
+            with open(self.state, encoding="utf-8") as f:
+                return f.readline().strip()
+        except OSError:
+            return ""
+
+    def mark(self, name):
+        with open(self.state + ".tmp", "w", encoding="utf-8") as f:
+            f.write(name + "\n")
+        os.replace(self.state + ".tmp", self.state)
+
+    def pending(self):
+        last = self.last()
+        try:
+            names = os.listdir(self.path)
+        except OSError:
+            return []
+        return sorted(n for n in names
+                      if n.endswith(".json") and not n.startswith(".") and n > last)
+
+    def documents(self, names):
+        docs = []
+        for n in names:
+            try:
+                with open(os.path.join(self.path, n), encoding="utf-8") as f:
+                    d = json.load(f)
+            except (OSError, ValueError) as e:
+                log(f"skipping {n}: {e}")
+                continue
+            if not isinstance(d, dict) or "@timestamp" not in d:
+                log(f"skipping {n}: not a document with @timestamp")
+                continue
+            meta = d.setdefault("meta", {})
+            if isinstance(meta, dict):
+                meta.setdefault("id", self.meta_id)
+            docs.append(d)
+        return docs
+
+    def flush(self, sender, index, dry_run=False):
+        """Send pending files in batches; stop at the first transport failure."""
+        names = self.pending()
+        for i in range(0, len(names), self.batch):
+            chunk = names[i:i + self.batch]
+            docs = self.documents(chunk)
+            if docs:
+                body = bulk_body(index, docs)
+                if dry_run:
+                    sys.stdout.write(body)
+                    return
+                sender.send(body)   # raises -> these files are sent next time
+            self.mark(chunk[-1])
+
+
 def env(name, default=None):
     v = os.environ.get(name)
     return v if v not in (None, "") else default
@@ -244,6 +315,9 @@ def main(argv=None):
     ap.add_argument("--interval", type=float, default=float(env("PUSH_INTERVAL", "60")))
     ap.add_argument("--spool-dir", default=env("PUSH_SPOOL_DIR", "/var/lib/metrics-push-agent/spool"))
     ap.add_argument("--spool-max", type=int, default=int(env("PUSH_SPOOL_MAX", "1440")))
+    ap.add_argument("--index", default=env("PUSH_INDEX"))
+    ap.add_argument("--doc-dir", default=env("PUSH_DOC_DIR"))
+    ap.add_argument("--doc-batch", type=int, default=int(env("PUSH_DOC_BATCH", "20")))
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
@@ -257,9 +331,22 @@ def main(argv=None):
         with open(a.auth_file, encoding="utf-8") as f:
             auth = f.readline().strip()
 
-    index = f"prometheus_{a.type}"
-    fmt = Formatter(a.meta_id, a.type)
+    index = a.index or f"prometheus_{a.type}"
     sender = None if a.dry_run else Sender(a.os_url, auth, a.insecure)
+
+    if a.doc_dir:
+        docdir = DocDir(a.doc_dir, a.spool_dir, a.meta_id, max(1, a.doc_batch))
+        while True:
+            start = time.time()
+            try:
+                docdir.flush(sender, index, a.dry_run)
+            except (OSError, urllib.error.URLError, ValueError) as e:
+                log(f"send failed ({e}); {len(docdir.pending())} documents wait")
+            if a.once or a.dry_run:
+                return 0
+            time.sleep(max(1.0, a.interval - (time.time() - start)))
+
+    fmt = Formatter(a.meta_id, a.type)
     spool = None if a.dry_run else Spool(a.spool_dir, a.spool_max)
 
     while True:

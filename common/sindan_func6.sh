@@ -337,6 +337,9 @@ function cmdset_speedtest_dev() {
   if [ -n "${PROM_TEXTFILE_DIR:-}" ]; then
     write_speedtest_metrics "$target" "$dev" "$result" "$speedtest_ans" "$link"
   fi
+  if [ -n "${ST_RAW_DIR:-}" ] && [ "$result" = "$SUCCESS" ]; then
+    write_speedtest_raw "$target" "$dev" "$speedtest_ans" "$link"
+  fi
   if [ "$VERBOSE" = "yes" ]; then
     if [ "$result" = "$SUCCESS" ]; then
       echo " speedtest to external server: $target via $dev: ok"
@@ -360,6 +363,60 @@ function speedtest_due() {
   [ $(( now - last )) -ge "$interval" ] || return 1
   echo "$now" > "$stamp"
   return 0
+}
+
+# Keep the iNonius speedtest result of one endpoint and interface as raw
+# documents, one JSON file per IP version in ${ST_RAW_DIR}, for a shipper
+# (metrics_push_agent.py PUSH_DOC_DIR) to send as they are: the result as
+# reported, the byte-count windows of the download and upload when the client
+# records them (inonius_v3cli --window-bytes, the ant fork), and the labels of
+# the sindan_speedtest_* series (meta.labels). File names start with the test
+# time so they sort in test order. Files older than ST_RAW_KEEP_DAYS (default
+# 7) are removed: the shipper has had that long to send them.
+# write_speedtest_raw <endpoint> <interface> <inonius json> [<link>]
+function write_speedtest_raw() {
+  if [ $# -lt 3 ]; then
+    echo "ERROR: write_speedtest_raw <endpoint> <interface> <json> [<link>]." 1>&2
+    return 1
+  fi
+  local ep=$1 dev=$2 json=$3 link=${4:-} dir=$ST_RAW_DIR
+  local lssid lbssid lfreq lsig ltx lrx lspeed v name tmp
+  IFS=$'\x1f' read -r lssid lbssid lfreq lsig ltx lrx lspeed <<< "$link"
+  mkdir -p "$dir" || return 1
+  find "$dir" -maxdepth 1 -name '*.json' -mtime +"${ST_RAW_KEEP_DAYS:-7}" -delete 2>/dev/null
+  for v in 4 6; do
+    # name: <test unix time>-<interface>-ipv<v>.json
+    name=$(jq -r --arg v "$v" '
+      . as $d | [$d.result[]? | select((.speedtest_type // "" | ascii_downcase) == "ipv" + $v)][0]
+      // empty | (.timestamp // $d.timestamp // 0 | tostring)' <<< "$json" 2>/dev/null)
+    [[ $name =~ ^[0-9]+$ ]] || continue
+    name="$dir/$name-$dev-ipv$v.json"
+    tmp=$(mktemp "$dir/.raw.XXXXXX") || return 1
+    if jq -c --arg v "$v" --arg ep "$ep" --arg dev "$dev" \
+          --arg ssid "$lssid" --arg bssid "$lbssid" --arg freq "$lfreq" \
+          --arg sig "$lsig" --arg tx "$ltx" --arg rx "$lrx" --arg speed "$lspeed" '
+        def num: if test("^-?[0-9.]+$") then tonumber else null end;
+        . as $d | ("ipv" + $v) as $k
+        | [$d.result[]? | select((.speedtest_type // "" | ascii_downcase) == $k)][0] as $r
+        | {"@timestamp": (($r.timestamp // $d.timestamp) | todate),
+           type: "sindan_speedtest_raw",
+           meta: {labels: {endpoint: $ep, interface: $dev, ip_version: $v,
+                           server: ($r.server // ""), org: ($d[$k + "_info"].org // ""),
+                           ssid: $ssid, bssid: $bssid}},
+           result: ({timestamp: $r.timestamp, download_mbps: $r.download,
+                     upload_mbps: $r.upload, ping_ms: $r.ping, jitter_ms: $r.jitter,
+                     mss: $d[$k + "_info"].mss} | with_entries(select(.value != null))),
+           link: ({speed_mbps: ($speed | num), tx_bitrate_mbps: ($tx | num),
+                   rx_bitrate_mbps: ($rx | num), signal_dbm: ($sig | num),
+                   frequency_mhz: ($freq | num)} | with_entries(select(.value != null)))}
+        + (if $r.windows then {windows: $r.windows} else {} end)' \
+          <<< "$json" > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+      chmod 0644 "$tmp"
+      mv -f "$tmp" "$name"
+    else
+      rm -f "$tmp"
+    fi
+  done
 }
 
 # Escape a Prometheus label value.

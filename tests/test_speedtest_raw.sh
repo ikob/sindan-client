@@ -1,0 +1,73 @@
+#!/bin/bash
+# Tests for ST_RAW_DIR: raw speedtest documents (write_speedtest_raw).
+
+. "$(dirname "$0")/lib.sh"
+
+# inonius_v3cli --json of the ant fork, IPv4 and IPv6, windows on IPv6 only.
+RAW_JSON='{"timestamp":1796423000,"ipv4_available":true,"ipv6_available":true,
+ "ipv4_info":{"ip":"192.0.2.5","port":1,"is_ipv4":true,"org":"AS64512 Example","mss":1460},
+ "ipv6_info":{"ip":"2001:db8::5","port":1,"is_ipv4":false,"org":"AS64512 Example","mss":1440},
+ "result":[
+  {"speedtest_type":"IPv4","timestamp":1796423100,"server":"ipv4-librespeed1",
+   "upload":900.5,"download":935.1,"ping":3,"jitter":0.1},
+  {"speedtest_type":"IPv6","timestamp":1796423050,"server":"ipv6-librespeed2",
+   "upload":1800,"download":7500,"ping":2,"jitter":0,
+   "windows":{"window_bytes":10485760,"streams":3,"duration_s":15,
+    "download_chunk_mib":100,"upload_size_kib":1024,
+    "download":{"start_us":1796423020000000,"duration_us":15600000,
+                "total_bytes":31457280,"t_us":[100000,200000,300000]}}}]}'
+
+setup_raw() {
+  require_json_tool
+  load_funcs funcb func6
+  ST_RAW_DIR="$T/raw"
+}
+
+link_snapshot() { printf '%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s' "$@"; }
+
+test_one_file_per_ip_version_named_by_test_time() {
+  setup_raw
+  write_speedtest_raw https://api.example/ eth1 "$RAW_JSON" "$(link_snapshot "" "" "" "" "" "" 100000)"
+  assert_eq "1796423050-eth1-ipv6.json 1796423100-eth1-ipv4.json" \
+    "$(cd "$ST_RAW_DIR" && echo *.json)" "files"
+}
+
+test_document_has_result_labels_link_and_windows() {
+  setup_raw
+  write_speedtest_raw https://api.example/ eth1 "$RAW_JSON" "$(link_snapshot "" "" "" "" "" "" 100000)"
+  local f="$ST_RAW_DIR/1796423050-eth1-ipv6.json"
+  assert_json_valid "$f"
+  assert_eq "sindan_speedtest_raw 2026-12-04T22:24:10Z" \
+    "$(jq -r '"\(.type) \(."@timestamp")"' "$f")" "type, @timestamp"
+  assert_eq "eth1 6 ipv6-librespeed2 https://api.example/ AS64512 Example" \
+    "$(jq -r '.meta.labels | "\(.interface) \(.ip_version) \(.server) \(.endpoint) \(.org)"' "$f")" "labels"
+  assert_eq "7500 1800 2 1440" \
+    "$(jq -r '.result | "\(.download_mbps) \(.upload_mbps) \(.ping_ms) \(.mss)"' "$f")" "result"
+  assert_eq '{"speed_mbps":100000}' "$(jq -c .link "$f")" "only known link values"
+  assert_eq "10485760 3 300000" \
+    "$(jq -r '.windows | "\(.window_bytes) \(.download.t_us | length) \(.download.t_us[-1])"' "$f")" "windows"
+}
+
+test_no_windows_from_a_client_without_them() {
+  setup_raw
+  write_speedtest_raw https://api.example/ eth1 "$RAW_JSON"
+  assert_eq "false" "$(jq 'has("windows")' "$ST_RAW_DIR/1796423100-eth1-ipv4.json")" "ipv4"
+}
+
+test_nothing_for_a_result_without_entries() {
+  setup_raw
+  write_speedtest_raw https://api.example/ eth1 '{"timestamp":1,"result":[]}'
+  assert_eq "" "$(ls "$ST_RAW_DIR")" "no files"
+}
+
+test_old_files_are_removed() {
+  setup_raw
+  mkdir -p "$ST_RAW_DIR"
+  touch -t 202001010000 "$ST_RAW_DIR/1577836800-eth1-ipv4.json"
+  ST_RAW_KEEP_DAYS=7
+  write_speedtest_raw https://api.example/ eth1 "$RAW_JSON"
+  [ -e "$ST_RAW_DIR/1577836800-eth1-ipv4.json" ] && fail "old file kept"
+  assert_eq 2 "$(ls "$ST_RAW_DIR" | wc -l | tr -d ' ')" "new files"
+}
+
+run_tests
