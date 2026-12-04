@@ -9,8 +9,12 @@
 # run_traceroute <version> <target_addr>
 function run_traceroute() {
   case $1 in
-    "4" ) timeout -sKILL 30 traceroute -n -I -w 2 -q 1 -m 20 "$2"; return $? ;;
-    "6" ) timeout -sKILL 30 traceroute6 -n -I -w 2 -q 1 -m 20 "$2"; return $? ;;
+    "4" ) # shellcheck disable=SC2046
+          timeout -sKILL 30 traceroute $(bind_opts traceroute 4) -n -I -w 2 -q 1 -m 20 "$2"
+          return $? ;;
+    "6" ) # shellcheck disable=SC2046
+          timeout -sKILL 30 traceroute6 $(bind_opts traceroute 6) -n -I -w 2 -q 1 -m 20 "$2"
+          return $? ;;
   esac
 }
 

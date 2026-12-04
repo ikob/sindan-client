@@ -14,7 +14,11 @@ function get_v4ifconf() {
     return 1
   fi
   local wwan_dev conpath
-  if which nmcli > /dev/null 2>&1 &&
+  # DHCP4_LEASE_FILE: lease of a DHCP client outside NetworkManager/dhcpcd
+  # (dhcpcd -U format), e.g. udhcpc of a Wi-Fi link.
+  if [ -n "${DHCP4_LEASE_FILE:-}" ] && [ -f "$DHCP4_LEASE_FILE" ]; then
+    echo 'dhcp'
+  elif which nmcli > /dev/null 2>&1 &&
        [ "$(nmcli networking)" = "enabled" ]; then
     if [ "$2" = "WWAN" ]; then
       wwan_dev=$(get_wwan_port "$1")
@@ -84,7 +88,12 @@ function get_v4routers() {
 # Get IPv4 name servers using on the system.
 function get_v4nameservers() {
   local resolvconf
-  if grep 127.0.0.53 /etc/resolv.conf > /dev/null 2>&1; then
+  # NAMESERVERS_FILE: name servers of the target interface (resolv.conf
+  # format), when they are not the ones of the host (e.g. a Wi-Fi link that
+  # is not the default route).
+  if [ -n "${NAMESERVERS_FILE:-}" ]; then
+    resolvconf="$NAMESERVERS_FILE"
+  elif grep 127.0.0.53 /etc/resolv.conf > /dev/null 2>&1; then
     resolvconf="/run/systemd/resolve/resolv.conf"
   else
     resolvconf="/etc/resolv.conf"
@@ -722,7 +731,12 @@ function get_v6routers() {
 # Get IPv6 name servers using on the system.
 function get_v6nameservers() {
   local resolvconf
-  if grep 127.0.0.53 /etc/resolv.conf > /dev/null 2>&1; then
+  # NAMESERVERS_FILE: name servers of the target interface (resolv.conf
+  # format), when they are not the ones of the host (e.g. a Wi-Fi link that
+  # is not the default route).
+  if [ -n "${NAMESERVERS_FILE:-}" ]; then
+    resolvconf="$NAMESERVERS_FILE"
+  elif grep 127.0.0.53 /etc/resolv.conf > /dev/null 2>&1; then
     resolvconf="/run/systemd/resolve/resolv.conf"
   else
     resolvconf="/etc/resolv.conf"
@@ -745,7 +759,9 @@ function is_dhcp4_conf() {
 # get_dhcp4_data <ifname>
 function get_dhcp4_data() {
   local conpath
-  if [ -f /var/lib/dhcp/dhclient."$1".leases ]; then
+  if [ -n "${DHCP4_LEASE_FILE:-}" ] && [ -f "$DHCP4_LEASE_FILE" ]; then
+    sed "s/'//g" "$DHCP4_LEASE_FILE"
+  elif [ -f /var/lib/dhcp/dhclient."$1".leases ]; then
     sed 's/"//g' /var/lib/dhcp/dhclient."$1".leases
   elif systemctl is-active dhcpcd --quiet; then
     dhcpcd -4 -U "$1" | sed "s/'//g"
@@ -760,7 +776,7 @@ function get_dhcp4_data() {
 # Get the address assigned by DHCPv4.
 # require get_dhcp4_data() data from STDIN.
 function get_dhcp4_addr() {
-  if which nmcli > /dev/null 2>&1 &&
+  if [ -z "${DHCP4_LEASE_FILE:-}" ] && which nmcli > /dev/null 2>&1 &&
      [ "$(nmcli networking)" = "enabled" ]; then
     sed -n 's/^.*ip_address = \([0-9.]*\)/\1/p'
   else

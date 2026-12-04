@@ -3,6 +3,12 @@
 
 ## DNS Layer functions
 
+# Options that bind a test to the target interface (BIND_DEVNAME=yes); the
+# platform defines bind_opts, others measure along the routing table.
+if ! declare -F bind_opts > /dev/null; then
+  function bind_opts() { :; }
+fi
+
 # Do DNS lookup the target FQDN using the name server.
 # do_dnslookup <nameserver> <query_type> <target_fqdn>
 function do_dnslookup() {
@@ -11,7 +17,10 @@ function do_dnslookup() {
          "<target_fqdn>." 1>&2
     return 1
   fi
-  dig @"$1" "$3" "$2" +time=1
+  local ver=4
+  case "$1" in *:*) ver=6 ;; esac
+  # shellcheck disable=SC2046
+  dig $(bind_opts dig "$ver") @"$1" "$3" "$2" +time=1
   # Dig return codes are:
   # 0: Everything went well, including things like NXDOMAIN
   # 1: Usage error

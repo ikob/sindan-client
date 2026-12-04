@@ -3,6 +3,12 @@
 
 ## Localnet Layer functions
 
+# Options that bind a test to the target interface (BIND_DEVNAME=yes); the
+# platform defines bind_opts, others measure along the routing table.
+if ! declare -F bind_opts > /dev/null; then
+  function bind_opts() { :; }
+fi
+
 # Do ping command to the target address.
 # do_ping <version> <target_addr>
 function do_ping() {
@@ -11,8 +17,10 @@ function do_ping() {
     return 1
   fi
   case $1 in
-    "4" ) ping -i 0.2 -c 10 "$2"; return $? ;;
-    "6" ) ping6 -i 0.2 -c 10 "$2"; return $? ;;
+    "4" ) # shellcheck disable=SC2046
+          ping $(bind_opts ping 4) -i 0.2 -c 10 "$2"; return $? ;;
+    "6" ) # shellcheck disable=SC2046
+          ping6 $(bind_opts ping 6) -i 0.2 -c 10 "$2"; return $? ;;
     * ) echo "ERROR: <version> must be 4 or 6." 1>&2; return 9 ;;
   esac
 }

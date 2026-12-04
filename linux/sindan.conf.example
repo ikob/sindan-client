@@ -39,6 +39,23 @@ readonly DEVNAME=wlan0
 # IFTYPE is Wi-Fi, on DEVNAME.
 readonly WLAN_SCAN_DEVNAME=""
 
+# optional (Linux): yes = the tests of Layer 3 and up go out of DEVNAME even
+# when it is not the default route (ping/traceroute/curl/speedtest bound to
+# the interface, dig/nc with its address as the source; ssh-keyscan cannot
+# be bound). The source address must be routed out of DEVNAME (a source
+# rule). no: the tests follow the routing table.
+readonly BIND_DEVNAME=no
+
+# optional (Linux): name servers of DEVNAME in resolv.conf format, when they
+# are not the host's /etc/resolv.conf (e.g. a link that is not the default
+# route). Empty: /etc/resolv.conf.
+readonly NAMESERVERS_FILE=""
+
+# optional (Linux): DHCPv4 lease of DEVNAME in "dhcpcd -U" format (key=value)
+# from a DHCP client outside NetworkManager/dhcpcd, e.g. udhcpc. When the
+# file exists the IPv4 configuration is taken as DHCP. Empty: none.
+readonly DHCP4_LEASE_FILE=""
+
 # proxy url (e.g., http://192.0.2.1:8080)
 readonly PROXY_URL=""
 

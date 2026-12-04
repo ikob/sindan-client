@@ -3,6 +3,12 @@
 
 ## Application Layer functions
 
+# Options that bind a test to the target interface (BIND_DEVNAME=yes); the
+# platform defines bind_opts, others measure along the routing table.
+if ! declare -F bind_opts > /dev/null; then
+  function bind_opts() { :; }
+fi
+
 # Do curl command to the target URL.
 # do_curl <version> <target_url>
 function do_curl() {
@@ -14,8 +20,9 @@ function do_curl() {
     echo "ERROR: <version> must be 4 or 6." 1>&2
     return 9
   fi
-  curl -"$1" -L --connect-timeout 5 --write-out %{http_code} --silent	\
-       --output /dev/null "$2"
+  # shellcheck disable=SC2046
+  curl -"$1" $(bind_opts curl "$1") -L --connect-timeout 5		\
+       --write-out %{http_code} --silent --output /dev/null "$2"
   return $?
 }
 
@@ -56,6 +63,8 @@ function do_sshkeyscan() {
     echo "ERROR: do_sshkeyscan <version> <target> <key_type>." 1>&2
     return 1
   fi
+  # ssh-keyscan cannot be bound to an interface (BIND_DEVNAME): it follows
+  # the routing table.
   ssh-keyscan -"$1" -T 5 -t "$3" "$2" 2>/dev/null
   return $?
 }
@@ -100,8 +109,10 @@ function do_portscan() {
     return 1
   fi
   case "$1" in
-    "4" ) nc -zv4 -w1 "$2" "$3" 2>&1 ; return $? ;;
-    "6" ) nc -zv6 -w1 "$2" "$3" 2>&1 ; return $? ;;
+    "4" ) # shellcheck disable=SC2046
+          nc -zv4 $(bind_opts nc 4) -w1 "$2" "$3" 2>&1 ; return $? ;;
+    "6" ) # shellcheck disable=SC2046
+          nc -zv6 $(bind_opts nc 6) -w1 "$2" "$3" 2>&1 ; return $? ;;
     * ) echo "ERROR: <version> must be 4 or 6." 1>&2; return 9 ;;
   esac
 }
@@ -227,7 +238,11 @@ function cmdset_speedtest() {
   result=$FAIL
   string=" speedtest to external server: $target by $pver"
   [ -n "${DEVNAME:-}" ] && link=$(get_link_snapshot "$DEVNAME")
-  if speedtest_ans=$(with_wlan_lock "${DEVNAME:-}" do_speedtest "$target"); then
+  # Bound to DEVNAME with BIND_DEVNAME=yes, like the other tests.
+  local bind_dev=""
+  [ "${BIND_DEVNAME:-no}" = "yes" ] && bind_dev=${DEVNAME:-}
+  # shellcheck disable=SC2086
+  if speedtest_ans=$(with_wlan_lock "${DEVNAME:-}" do_speedtest "$target" $bind_dev); then
     result=$SUCCESS
   else
     stat=$?

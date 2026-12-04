@@ -335,6 +335,32 @@ function get_wlan_quality() {
   return $?
 }
 
+# Options that bind a test command to DEVNAME, with BIND_DEVNAME=yes (e.g.
+# a Wi-Fi link that is not the default route); nothing otherwise, so the
+# tests follow the routing table. ping, traceroute and curl are bound to the
+# interface (SO_BINDTODEVICE); dig and nc take its address as the source,
+# which a source rule routes out of the interface.
+# bind_opts <ping|traceroute|curl|dig|nc> <version>
+function bind_opts() {
+  [ "${BIND_DEVNAME:-no}" = "yes" ] && [ -n "${DEVNAME:-}" ] || return 0
+  local src
+  case "$1" in
+    ping ) echo "-I $DEVNAME" ;;
+    traceroute ) echo "-i $DEVNAME" ;;
+    curl ) echo "--interface $DEVNAME" ;;
+    dig | nc )
+      src=$(ip -"$2" -o addr show dev "$DEVNAME" scope global 2>/dev/null |
+            awk '{ sub(/\/.*/, "", $4); print $4; exit }')
+      if [ -n "$src" ]; then
+        case "$1" in
+          dig ) echo "-b $src" ;;
+          nc ) echo "-s $src" ;;
+        esac
+      fi
+      ;;
+  esac
+}
+
 # Run a command holding the Wi-Fi lock of <ifname>, so that uses of one radio
 # that disturb each other do not overlap: a scan takes the radio off channel
 # for seconds (traffic stalls, RTT x20), which would spoil a speedtest bound to
