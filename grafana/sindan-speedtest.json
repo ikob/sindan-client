@@ -650,7 +650,7 @@
       "id": 14,
       "type": "geomap",
       "title": "Speedtest by site (average of the tests in the time range; colour = IPv4 download)",
-      "description": "Hosts that export site_latitude_degrees / site_longitude_degrees (tf-perfsonar role sindan, from the inventory). Hosts without a location are not drawn. Base map: GSI blank map tiles (地理院タイル 白地図, zoom 5-14, no API key).",
+      "description": "Hosts that export site_latitude_degrees / site_longitude_degrees (tf-perfsonar role sindan, from the inventory). Hosts without a location are not drawn. Base map: GSI blank map tiles (地理院タイル 白地図, zoom 5-14, no API key). Click a site, then the link in its tooltip, to select that host; the selected host has a thick white border.",
       "datasource": {
         "type": "grafana-opensearch-datasource",
         "uid": "${ds}"
@@ -682,8 +682,25 @@
         "overrides": [
           {
             "matcher": {
+              "id": "byName",
+              "options": "Host"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__data.fields.City} (${__data.fields.Host})",
+                    "url": "/d/sindan-speedtest/sindan-speedtest?var-ds=${ds}&var-host=${__data.fields.Host}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
               "id": "byRegexp",
-              "options": "Latitude|Longitude"
+              "options": "(Selected )?([Ll]atitude|[Ll]ongitude)"
             },
             "properties": [
               {
@@ -720,6 +737,37 @@
           "opacity": 0.4
         },
         "layers": [
+          {
+            "type": "markers",
+            "name": "Selected host",
+            "tooltip": false,
+            "location": {
+              "mode": "coords",
+              "latitude": "Selected latitude",
+              "longitude": "Selected longitude"
+            },
+            "config": {
+              "showLegend": false,
+              "style": {
+                "size": {
+                  "fixed": 20
+                },
+                "opacity": 1,
+                "color": {
+                  "fixed": "white"
+                },
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            }
+          },
           {
             "type": "markers",
             "name": "Sites",
@@ -929,9 +977,71 @@
             }
           ],
           "timeField": "@timestamp"
+        },
+        {
+          "refId": "sel",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "meta.id.keyword:\"$host\" AND _exists_:values.site_latitude_degrees AND _exists_:values.site_longitude_degrees",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "max",
+              "field": "values.site_latitude_degrees.val"
+            },
+            {
+              "id": "2",
+              "type": "max",
+              "field": "values.site_longitude_degrees.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "4",
+              "type": "terms",
+              "field": "meta.labels.city.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
         }
       ],
       "transformations": [
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "sel"
+          },
+          "options": {
+            "excludeByName": {
+              "meta.labels.city.keyword": true
+            },
+            "renameByName": {
+              "Max values.site_latitude_degrees.val": "Selected latitude",
+              "Max values.site_longitude_degrees.val": "Selected longitude"
+            }
+          }
+        },
         {
           "id": "organize",
           "options": {
