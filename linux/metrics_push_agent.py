@@ -177,9 +177,14 @@ class Sender:
             res = json.load(r)
         if not res.get("errors"):
             return True
-        errs = [i for i in res.get("items", []) if i.get("create", {}).get("error")]
+        errs = [i["create"] for i in res.get("items", []) if i.get("create", {}).get("error")]
         log(f"bulk: {len(errs)} of {len(res.get('items', []))} rejected, first: "
-            f"{json.dumps(errs[0]['create']['error'])[:300] if errs else '?'}")
+            f"{json.dumps(errs[0]['error'])[:300] if errs else '?'}")
+        # Refusals that are not about the documents (permissions, a missing
+        # data stream, overload) would refuse anything: retry those.
+        if any(e.get("status", 0) in (401, 403, 404, 429) or e.get("status", 0) >= 500
+               or "security" in str(e.get("error", {}).get("type", "")) for e in errs):
+            raise ValueError("bulk refused by the archive, not by the documents")
         # A document the archive refuses (mapping conflict, ...) will be refused
         # again; drop the batch rather than block the spool. Auth/permission
         # problems come back as HTTP errors, not here, and are retried.
