@@ -22,6 +22,380 @@
   },
   "panels": [
     {
+      "id": 15,
+      "type": "row",
+      "title": "Map (all hosts)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "geomap",
+      "title": "Speedtest by site (average of the tests in the time range; colour = IPv4 download)",
+      "description": "Hosts that export site_latitude_degrees / site_longitude_degrees (tf-perfsonar role sindan, from the inventory). Hosts without a location are not drawn. Base map: Grafana's bundled countries.geojson (no tile server).",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 13
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "decimals": 0,
+          "color": {
+            "mode": "continuous-RdYlGr"
+          },
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Latitude|Longitude"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "view": {
+          "id": "coords",
+          "lat": 36.0,
+          "lon": 138.0,
+          "zoom": 5.3,
+          "allLayers": true
+        },
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": true,
+          "showAttribution": true
+        },
+        "basemap": {
+          "type": "geojson",
+          "name": "Countries (blank map)",
+          "config": {
+            "src": "public/maps/countries.geojson",
+            "rules": [],
+            "style": {
+              "color": {
+                "fixed": "#d8d8d8"
+              },
+              "opacity": 0.6,
+              "lineWidth": 1
+            }
+          }
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Sites",
+            "tooltip": true,
+            "location": {
+              "mode": "coords",
+              "latitude": "Latitude",
+              "longitude": "Longitude"
+            },
+            "config": {
+              "showLegend": true,
+              "style": {
+                "size": {
+                  "fixed": 12
+                },
+                "opacity": 0.85,
+                "color": {
+                  "field": "IPv4 download (Mbps)",
+                  "fixed": "blue"
+                },
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "City",
+                  "fixed": ""
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetY": -14,
+                  "textAlign": "center",
+                  "textBaseline": "bottom"
+                }
+              }
+            }
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        }
+      },
+      "targets": [
+        {
+          "refId": "loc",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "_exists_:values.site_latitude_degrees AND _exists_:values.site_longitude_degrees",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "max",
+              "field": "values.site_latitude_degrees.val"
+            },
+            {
+              "id": "2",
+              "type": "max",
+              "field": "values.site_longitude_degrees.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "4",
+              "type": "terms",
+              "field": "meta.labels.city.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "v4down",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "_exists_:values.sindan_speedtest_download_mbps AND meta.labels.ip_version.keyword:4 AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate))",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "values.sindan_speedtest_download_mbps.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "v4up",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "_exists_:values.sindan_speedtest_upload_mbps AND meta.labels.ip_version.keyword:4 AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate))",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "values.sindan_speedtest_upload_mbps.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "v6down",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "_exists_:values.sindan_speedtest_download_mbps AND meta.labels.ip_version.keyword:6 AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate))",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "values.sindan_speedtest_download_mbps.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "v6up",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "lucene",
+          "query": "_exists_:values.sindan_speedtest_upload_mbps AND meta.labels.ip_version.keyword:6 AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate))",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "values.sindan_speedtest_upload_mbps.val"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "500",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "meta.id.keyword": "Host",
+              "meta.labels.city.keyword": "City",
+              "Max values.site_latitude_degrees.val": "Latitude",
+              "Max values.site_longitude_degrees.val": "Longitude"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "v4down"
+          },
+          "options": {
+            "renameByName": {
+              "Average": "IPv4 download (Mbps)"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "v4up"
+          },
+          "options": {
+            "renameByName": {
+              "Average": "IPv4 upload (Mbps)"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "v6down"
+          },
+          "options": {
+            "renameByName": {
+              "Average": "IPv6 download (Mbps)"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "v6up"
+          },
+          "options": {
+            "renameByName": {
+              "Average": "IPv6 upload (Mbps)"
+            }
+          }
+        },
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Host",
+            "mode": "outer"
+          }
+        }
+      ]
+    },
+    {
       "type": "row",
       "title": "Latest test",
       "collapsed": false,
@@ -33,7 +407,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 14,
         "w": 24,
         "h": 1
       }
@@ -132,7 +506,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 15,
         "w": 5,
         "h": 4
       }
@@ -231,7 +605,7 @@
       },
       "gridPos": {
         "x": 5,
-        "y": 1,
+        "y": 15,
         "w": 5,
         "h": 4
       }
@@ -330,7 +704,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 1,
+        "y": 15,
         "w": 5,
         "h": 4
       }
@@ -429,7 +803,7 @@
       },
       "gridPos": {
         "x": 15,
-        "y": 1,
+        "y": 15,
         "w": 5,
         "h": 4
       }
@@ -516,7 +890,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 1,
+        "y": 15,
         "w": 4,
         "h": 2
       }
@@ -628,7 +1002,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 3,
+        "y": 17,
         "w": 4,
         "h": 2
       }
@@ -645,7 +1019,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 19,
         "w": 24,
         "h": 1
       }
@@ -794,7 +1168,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 20,
         "w": 24,
         "h": 8
       }
@@ -943,7 +1317,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 28,
         "w": 24,
         "h": 8
       }
@@ -1178,7 +1552,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 36,
         "w": 24,
         "h": 8
       }
@@ -1195,7 +1569,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 44,
         "w": 24,
         "h": 1
       }
@@ -1287,7 +1661,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 45,
         "w": 24,
         "h": 9
       }
@@ -1348,27 +1722,15 @@
           "uid": "${ds}"
         },
         "hide": 0,
-        "query": {
-          "find": "terms",
-          "field": "meta.labels.interface.keyword",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_success",
-          "size": 500
-        },
+        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_speedtest_success\", \"size\": 500}",
         "refresh": 2,
         "sort": 1,
         "multi": true,
         "includeAll": true,
-        "current": {
-          "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
+        "current": {},
         "allValue": "*",
-        "options": []
+        "options": [],
+        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_speedtest_success\", \"size\": 500}"
       }
     ]
   }
