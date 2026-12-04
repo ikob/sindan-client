@@ -20,7 +20,9 @@ function do_ping() {
 # Get RTT of ping command.
 # require do_ping() data from STDIN.
 function get_rtt() {
-  sed -n 's/^rtt.* \([0-9\.\/]*\) .*$/\1/p'				|
+  # "rtt min/avg/max/mdev = ..." on Linux, "round-trip min/avg/max/stddev = ..."
+  # on macOS. ERE (-E) is used because BSD sed has no \| in a BRE.
+  sed -n -E 's/^(rtt|round-trip).* ([0-9.\/]*) .*$/\2/p' |
   sed 's/\// /g'
   return $?
 }
@@ -69,5 +71,21 @@ function cmdset_ping() {
   if [ "$VERBOSE" = "yes" ]; then
     echo -e "$string"
   fi
+}
+
+# Check the state of ping commands to all of the routers.
+# The checks are started in the background, one per router.
+# cmdset_ping_routers <layer> <version> <comma separated routers>
+function cmdset_ping_routers() {
+  if [ $# -ne 3 ]; then
+    echo "ERROR: cmdset_ping_routers <layer> <version> <routers>." 1>&2
+    return 1
+  fi
+  local target count=0
+  for target in $(echo "$3" | sed 's/,/ /g'); do
+    cmdset_ping "$1" "$2" router "$target" "$count" &
+    count=$(( count + 1 ))
+  done
+  return 0
 }
 

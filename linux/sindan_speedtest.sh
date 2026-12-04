@@ -10,13 +10,20 @@
 #
 # Run it periodically (systemd timer, cron); ST_INTERVAL paces the tests.
 
+# directory of the files shared by all platforms
+COMMON_DIR=$(cd "$(dirname "$0")/../common" && pwd) || exit 1
+
 cd "$(dirname "$0")" || exit 1
 # shellcheck disable=SC1091
 . ./sindan.conf
-for f in sindan_funcb.sh sindan_func0.sh sindan_func1.sh sindan_func6.sh; do
-  # shellcheck disable=SC1090
-  . "./$f"
-done
+# shellcheck disable=SC1091
+. "$COMMON_DIR"/sindan_funcb.sh
+# shellcheck disable=SC1091
+. ./sindan_func0.sh
+# shellcheck disable=SC1091
+. ./sindan_func1.sh
+# shellcheck disable=SC1091
+. "$COMMON_DIR"/sindan_func6.sh
 
 for param in DEVNAME ST_SRVS PROM_TEXTFILE_DIR; do
   if [ -z "$(eval echo '$'$param)" ]; then

@@ -32,6 +32,11 @@ readonly EXCL_IPv6=no
 # target interface
 # IFTYPE: Wi-Fi, WWAN (for Cellular), Ethernet
 readonly IFTYPE=Wi-Fi
+# optional: Wi-Fi interface to scan the neighbourhood on (wlan_environment)
+# when the target interface above is not Wi-Fi, e.g. diagnose over Ethernet
+# with a separate, unassociated Wi-Fi interface. Empty: scan only when
+# IFTYPE is Wi-Fi, on DEVNAME.
+readonly WLAN_SCAN_DEVNAME=""
 
 # proxy url (e.g., http://192.0.2.1:8080)
 readonly PROXY_URL=""
@@ -65,6 +70,27 @@ readonly DO_SPEEDTEST=yes
 
 # urls for speedtest
 readonly ST_SRVS="https://api.inonius.net/"
+
+# minimum seconds between speedtests (0: every run). sindan.sh typically runs
+# every few minutes, and a speedtest loads the link.
+readonly ST_INTERVAL=0
+
+# optional: additional interfaces (comma separated, e.g. "wlan0") on which the
+# same ST_SRVS are measured right after SINDAN's own speedtest, bound to the
+# interface (inonius_v3cli -i). Exported as metrics only (PROM_TEXTFILE_DIR,
+# label interface); the SINDAN logs are unchanged. Empty: none.
+readonly ST_EXTRA_DEVNAMES=""
+
+# optional: directory of the Wi-Fi locks (<ifname>.lock, flock). Scans and
+# speedtests on one Wi-Fi interface hold its lock so they never overlap (a
+# scan stalls traffic for seconds); share the directory with sindan_exporter.sh
+# (WLAN_LOCK_DIR) when it scans the same interface. Empty: no locking.
+readonly WLAN_LOCK_DIR=""
+
+# optional: directory for Prometheus textfile metrics (node_exporter textfile
+# collector). When set, speedtest results are also written there
+# (sindan_speedtest.prom). Empty: disabled.
+readonly PROM_TEXTFILE_DIR=""
 
 # upload urls
 readonly URL_CAMPAIGN="http://fluentd.sindan-net.com:8888/sindan.log_campaign"

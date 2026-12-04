@@ -31,7 +31,7 @@ function cmdset_http() {
   local ipv result string http_ans
   ipv=IPv${ver}
   result=$FAIL
-  string=" curl to extarnal server: $target by $ipv"
+  string=" curl to external server: $target by $ipv"
   if http_ans=$(do_curl "$ver" "$target"); then
     result=$SUCCESS
   else
@@ -53,7 +53,7 @@ function cmdset_http() {
 # do_sshkeyscan <version> <target> <key_type>
 function do_sshkeyscan() {
   if [ $# -ne 3 ]; then
-    echo "ERROR: do_sshkeyscan <version> <target> <key_type>." 1>&2	\
+    echo "ERROR: do_sshkeyscan <version> <target> <key_type>." 1>&2
     return 1
   fi
   ssh-keyscan -"$1" -T 5 -t "$3" "$2" 2>/dev/null
@@ -74,7 +74,7 @@ function cmdset_ssh() {
   target=$(echo "$str" | awk -F_ '{print $1}')
   key_type=$(echo "$str" | awk -F_ '{print $2}')
   result=$FAIL
-  string=" sshkeyscan to extarnal server: $target by $ipv"
+  string=" sshkeyscan to external server: $target by $ipv"
   if ssh_ans=$(do_sshkeyscan "$ver" "$target" "$key_type"); then
     result=$SUCCESS
   else
@@ -99,10 +99,10 @@ function do_portscan() {
     echo "ERROR: do_portscan <verson> <target> <port>." 1>&2
     return 1
   fi
-  case $1 in
+  case "$1" in
     "4" ) nc -zv4 -w1 "$2" "$3" 2>&1 ; return $? ;;
     "6" ) nc -zv6 -w1 "$2" "$3" 2>&1 ; return $? ;;
-    "*" ) echo "ERROR: <version> must be 4 or 6." 1>&2; return 9 ;;
+    * ) echo "ERROR: <version> must be 4 or 6." 1>&2; return 9 ;;
   esac
 }
 
@@ -119,7 +119,7 @@ function cmdset_portscan() {
   local ipv result string ps_ans
   ipv="IPv${ver}"
   result=$FAIL
-  string=" portscan to extarnal server: $target:$port by $ipv"
+  string=" portscan to external server: $target:$port by $ipv"
   if ps_ans=$(do_portscan "$ver" "$target" "$port"); then
     result=$SUCCESS
   else
@@ -136,6 +136,15 @@ function cmdset_portscan() {
     echo -e "$string"
   fi
 }
+
+# Wi-Fi lock (with_wlan_lock) is defined in linux/sindan_func1.sh; on other
+# platforms the command just runs.
+if ! declare -F with_wlan_lock > /dev/null; then
+  function with_wlan_lock() {
+    shift
+    "$@"
+  }
+fi
 
 # Do iNonius speedtest to the target URL using inonius_v3cli, bound to the
 # given interface when one is given (default: the routing table decides).
@@ -216,7 +225,7 @@ function cmdset_speedtest() {
   local layer=$1 pver=$2 type=$3 target=$4 count=$5
   local ver ipv result string speedtest_ans stat prefix link=""
   result=$FAIL
-  string=" speedtest to extarnal server: $target by $pver"
+  string=" speedtest to external server: $target by $pver"
   [ -n "${DEVNAME:-}" ] && link=$(get_link_snapshot "$DEVNAME")
   if speedtest_ans=$(with_wlan_lock "${DEVNAME:-}" do_speedtest "$target"); then
     result=$SUCCESS
@@ -315,9 +324,9 @@ function cmdset_speedtest_dev() {
   fi
   if [ "$VERBOSE" = "yes" ]; then
     if [ "$result" = "$SUCCESS" ]; then
-      echo " speedtest to extarnal server: $target via $dev: ok"
+      echo " speedtest to external server: $target via $dev: ok"
     else
-      echo " speedtest to extarnal server: $target via $dev: ng ($stat)"
+      echo " speedtest to external server: $target via $dev: ng ($stat)"
     fi
   fi
 }
