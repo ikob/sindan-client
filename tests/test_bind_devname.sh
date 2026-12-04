@@ -74,4 +74,15 @@ test_lease_file_makes_the_configuration_dhcp() {
   assert_eq "192.0.2.5" "$(get_dhcp4_data wlan0 | get_dhcp4_addr)" "DHCP address"
 }
 
+test_no_lease_file_is_dhcp_without_a_lease() {
+  linux_only
+  load_funcs funcb func2
+  DHCP4_LEASE_FILE="$T/no-such-lease"
+  assert_eq "dhcp" "$(get_v4ifconf wlan0 Wi-Fi)" "v4ifconf"
+  assert_eq "" "$(get_dhcp4_data wlan0)" "lease data"
+  make_shim ip 'exit 0'
+  check_v4autoconf wlan0 dhcp > /dev/null
+  assert_eq 1 $? "autoconf without an address and a lease"
+}
+
 run_tests

@@ -14,9 +14,11 @@ function get_v4ifconf() {
     return 1
   fi
   local wwan_dev conpath
-  # DHCP4_LEASE_FILE: lease of a DHCP client outside NetworkManager/dhcpcd
-  # (dhcpcd -U format), e.g. udhcpc of a Wi-Fi link.
-  if [ -n "${DHCP4_LEASE_FILE:-}" ] && [ -f "$DHCP4_LEASE_FILE" ]; then
+  # DHCP4_LEASE_FILE: the interface is configured by a DHCP client outside
+  # NetworkManager/dhcpcd (e.g. udhcpc of a Wi-Fi link) that keeps its lease
+  # there (dhcpcd -U format). No file yet = no lease, which check_v4autoconf
+  # reports as a failure.
+  if [ -n "${DHCP4_LEASE_FILE:-}" ]; then
     echo 'dhcp'
   elif which nmcli > /dev/null 2>&1 &&
        [ "$(nmcli networking)" = "enabled" ]; then
@@ -759,8 +761,8 @@ function is_dhcp4_conf() {
 # get_dhcp4_data <ifname>
 function get_dhcp4_data() {
   local conpath
-  if [ -n "${DHCP4_LEASE_FILE:-}" ] && [ -f "$DHCP4_LEASE_FILE" ]; then
-    sed "s/'//g" "$DHCP4_LEASE_FILE"
+  if [ -n "${DHCP4_LEASE_FILE:-}" ]; then
+    [ -f "$DHCP4_LEASE_FILE" ] && sed "s/'//g" "$DHCP4_LEASE_FILE"
   elif [ -f /var/lib/dhcp/dhclient."$1".leases ]; then
     sed 's/"//g' /var/lib/dhcp/dhclient."$1".leases
   elif systemctl is-active dhcpcd --quiet; then
