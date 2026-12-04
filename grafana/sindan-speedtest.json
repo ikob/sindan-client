@@ -104,7 +104,8 @@
           "config": {
             "url": "https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png",
             "attribution": "<a href=\"https://maps.gsi.go.jp/development/ichiran.html\" target=\"_blank\">地理院タイル</a> (白地図)"
-          }
+          },
+          "opacity": 0.4
         },
         "layers": [
           {
