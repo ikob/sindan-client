@@ -82,4 +82,32 @@ test_a_failed_test_leaves_one_document() {
   assert_eq "${f%%-*}" "$(jq -r .result.timestamp "$ST_RAW_DIR/$f")" "named by the attempt time"
 }
 
+fake_v3cli() {  # $1: help text
+  mkdir -p "$T/st/bin"
+  cat > "$T/st/bin/inonius_v3cli" <<EOS
+#!/bin/sh
+case " \$* " in *" --help "*) echo "$1"; exit 0 ;; esac
+echo "\$*"
+EOS
+  chmod +x "$T/st/bin/inonius_v3cli"
+}
+
+test_window_bytes_default_1MiB_with_the_fork() {
+  load_funcs funcb func6
+  fake_v3cli "  --window-bytes int   window"
+  unset ST_WINDOW_BYTES
+  assert_eq "-e https://x/ -i eth1 --window-bytes 1048576 --json" "$(cd "$T/st" && do_speedtest https://x/ eth1)" "default"
+  ST_WINDOW_BYTES=10485760
+  assert_eq "-e https://x/ --window-bytes 10485760 --json" "$(cd "$T/st" && do_speedtest https://x/)" "set"
+  ST_WINDOW_BYTES=""
+  assert_eq "-e https://x/ --json" "$(cd "$T/st" && do_speedtest https://x/)" "empty: client default"
+}
+
+test_no_window_bytes_for_a_client_without_it() {
+  load_funcs funcb func6
+  fake_v3cli "  -e string  endpoint"
+  ST_WINDOW_BYTES=1048576
+  assert_eq "-e https://x/ -i eth1 --json" "$(cd "$T/st" && set -u && do_speedtest https://x/ eth1)" "upstream"
+}
+
 run_tests
