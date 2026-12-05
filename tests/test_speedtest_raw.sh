@@ -48,6 +48,25 @@ test_document_has_result_labels_link_and_windows() {
     "$(jq -r '.windows | "\(.window_bytes) \(.download.t_us | length) \(.download.t_us[-1])"' "$f")" "windows"
 }
 
+test_link_after_the_test() {
+  setup_raw
+  write_speedtest_raw https://api.example/ wlan0 "$RAW_JSON" \
+    "$(link_snapshot net 02:00:00:00:00:01 5300 -60 24.0 54.0 "")" \
+    "$(link_snapshot net 02:00:00:00:00:02 5300 -58 433.3 390.0 "")"
+  local f="$ST_RAW_DIR/1796423100-wlan0-ipv4.json"
+  assert_eq "true net 02:00:00:00:00:01" "$(jq -r '"\(.link.tx_bitrate_mbps == 24) \(.meta.labels.ssid) \(.meta.labels.bssid)"' "$f")" "before: link and labels"
+  assert_eq 'net 02:00:00:00:00:02 true true true true' \
+    "$(jq -r '.link_after | "\(.ssid) \(.bssid) \(.tx_bitrate_mbps == 433.3) \(.rx_bitrate_mbps == 390) \(.signal_dbm == -58) \(.frequency_mhz == 5300)"' "$f")" "after"
+  write_speedtest_raw_failure https://api.example/ wlan0 3 "" "$(link_snapshot "" "" "" "" "" "" 1000)"
+  assert_eq '{"speed_mbps":1000}' "$(jq -c .link_after "$ST_RAW_DIR"/*-wlan0-failed.json)" "failure: after"
+}
+
+test_no_link_after_without_it() {
+  setup_raw
+  write_speedtest_raw https://api.example/ eth1 "$RAW_JSON" "$(link_snapshot "" "" "" "" "" "" 1000)"
+  assert_eq "false" "$(jq 'has("link_after")' "$ST_RAW_DIR/1796423100-eth1-ipv4.json")" "no link_after"
+}
+
 test_no_windows_from_a_client_without_them() {
   setup_raw
   write_speedtest_raw https://api.example/ eth1 "$RAW_JSON"

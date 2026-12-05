@@ -315,10 +315,12 @@ function cmdset_speedtest() {
     write_speedtest_metrics "$target" "${DEVNAME:-}" "$result" "$speedtest_ans" "$link"
   fi
   if [ -n "${ST_RAW_DIR:-}" ]; then
+    local link_after=""
+    [ -n "${DEVNAME:-}" ] && link_after=$(get_link_snapshot "$DEVNAME")
     if [ "$result" = "$SUCCESS" ]; then
-      write_speedtest_raw "$target" "${DEVNAME:-}" "$speedtest_ans" "$link"
+      write_speedtest_raw "$target" "${DEVNAME:-}" "$speedtest_ans" "$link" "$link_after"
     else
-      write_speedtest_raw_failure "$target" "${DEVNAME:-}" "${stat:-1}" "$link"
+      write_speedtest_raw_failure "$target" "${DEVNAME:-}" "${stat:-1}" "$link" "$link_after"
     fi
   fi
   if [ "$VERBOSE" = "yes" ]; then
@@ -369,10 +371,12 @@ function cmdset_speedtest_dev() {
     write_speedtest_metrics "$target" "$dev" "$result" "$speedtest_ans" "$link"
   fi
   if [ -n "${ST_RAW_DIR:-}" ]; then
+    local link_after
+    link_after=$(get_link_snapshot "$dev")
     if [ "$result" = "$SUCCESS" ]; then
-      write_speedtest_raw "$target" "$dev" "$speedtest_ans" "$link"
+      write_speedtest_raw "$target" "$dev" "$speedtest_ans" "$link" "$link_after"
     else
-      write_speedtest_raw_failure "$target" "$dev" "$stat" "$link"
+      write_speedtest_raw_failure "$target" "$dev" "$stat" "$link" "$link_after"
     fi
   fi
   if [ "$VERBOSE" = "yes" ]; then
@@ -400,6 +404,21 @@ function speedtest_due() {
   return 0
 }
 
+# A get_link_snapshot line as a JSON object of the known values (ssid, bssid,
+# speed_mbps, tx/rx_bitrate_mbps, signal_dbm, frequency_mhz); {} when none.
+# link_json [<link>]
+function link_json() {
+  local s b f g t r p
+  IFS=$'\x1f' read -r s b f g t r p <<< "${1:-}"
+  jq -n -c --arg ssid "$s" --arg bssid "$b" --arg freq "$f" --arg sig "$g" \
+        --arg tx "$t" --arg rx "$r" --arg speed "$p" '
+    def num: if test("^-?[0-9.]+$") then tonumber else null end;
+    {ssid: $ssid, bssid: $bssid, speed_mbps: ($speed | num),
+     tx_bitrate_mbps: ($tx | num), rx_bitrate_mbps: ($rx | num),
+     signal_dbm: ($sig | num), frequency_mhz: ($freq | num)}
+    | with_entries(select(.value != null and .value != ""))' 2>/dev/null || echo '{}'
+}
+
 # Keep the iNonius speedtest result of one endpoint and interface as raw
 # documents, one JSON file per IP version in ${ST_RAW_DIR}, for a shipper
 # (metrics_push_agent.py PUSH_DOC_DIR) to send as they are: the result as
@@ -409,15 +428,19 @@ function speedtest_due() {
 # time so they sort in test order. result.success is true; a failed test
 # leaves one document without an IP version (write_speedtest_raw_failure).
 # Files older than ST_RAW_KEEP_DAYS (default 7) are removed: the shipper has
-# had that long to send them.
-# write_speedtest_raw <endpoint> <interface> <inonius json> [<link>]
+# had that long to send them. <link> is get_link_snapshot before the test
+# (labels ssid/bssid, field link), <link after> the same right after it
+# (field link_after: Wi-Fi rates adapt to the load, so the idle values before
+# the test understate the link; a changed bssid shows a roam).
+# write_speedtest_raw <endpoint> <interface> <inonius json> [<link> [<link after>]]
 function write_speedtest_raw() {
   if [ $# -lt 3 ]; then
-    echo "ERROR: write_speedtest_raw <endpoint> <interface> <json> [<link>]." 1>&2
+    echo "ERROR: write_speedtest_raw <endpoint> <interface> <json> [<link> [<link after>]]." 1>&2
     return 1
   fi
-  local ep=$1 dev=$2 json=$3 link=${4:-} dir=$ST_RAW_DIR
+  local ep=$1 dev=$2 json=$3 link=${4:-} dir=$ST_RAW_DIR after="{}"
   local lssid lbssid lfreq lsig ltx lrx lspeed v name tmp
+  [ -n "${5:-}" ] && after=$(link_json "$5")
   IFS=$'\x1f' read -r lssid lbssid lfreq lsig ltx lrx lspeed <<< "$link"
   mkdir -p "$dir" || return 1
   find "$dir" -maxdepth 1 -name '*.json' -mtime +"${ST_RAW_KEEP_DAYS:-7}" -delete 2>/dev/null
@@ -429,7 +452,7 @@ function write_speedtest_raw() {
     [[ $name =~ ^[0-9]+$ ]] || continue
     name="$dir/$name-$dev-ipv$v.json"
     tmp=$(mktemp "$dir/.raw.XXXXXX") || return 1
-    if jq -c --arg v "$v" --arg ep "$ep" --arg dev "$dev" \
+    if jq -c --arg v "$v" --arg ep "$ep" --arg dev "$dev" --argjson after "$after" \
           --arg ssid "$lssid" --arg bssid "$lbssid" --arg freq "$lfreq" \
           --arg sig "$lsig" --arg tx "$ltx" --arg rx "$lrx" --arg speed "$lspeed" '
         def num: if test("^-?[0-9.]+$") then tonumber else null end;
@@ -446,6 +469,7 @@ function write_speedtest_raw() {
            link: ({speed_mbps: ($speed | num), tx_bitrate_mbps: ($tx | num),
                    rx_bitrate_mbps: ($rx | num), signal_dbm: ($sig | num),
                    frequency_mhz: ($freq | num)} | with_entries(select(.value != null)))}
+        + (if ($after | length) > 0 then {link_after: $after} else {} end)
         + (if $r.windows then {windows: $r.windows} else {} end)' \
           <<< "$json" > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
       chmod 0644 "$tmp"
@@ -459,21 +483,22 @@ function write_speedtest_raw() {
 # A failed speedtest as one raw document in ${ST_RAW_DIR}, next to those of
 # write_speedtest_raw: the time of the attempt, the labels without an IP
 # version (no result says which), result.success false and the exit status
-# of inonius_v3cli, and the link before the test.
-# write_speedtest_raw_failure <endpoint> <interface> <exit status> [<link>]
+# of inonius_v3cli, and the link before (and after) the test.
+# write_speedtest_raw_failure <endpoint> <interface> <exit status> [<link> [<link after>]]
 function write_speedtest_raw_failure() {
   if [ $# -lt 3 ]; then
-    echo "ERROR: write_speedtest_raw_failure <endpoint> <interface> <status> [<link>]." 1>&2
+    echo "ERROR: write_speedtest_raw_failure <endpoint> <interface> <status> [<link> [<link after>]]." 1>&2
     return 1
   fi
-  local ep=$1 dev=$2 st=$3 link=${4:-} dir=$ST_RAW_DIR
+  local ep=$1 dev=$2 st=$3 link=${4:-} dir=$ST_RAW_DIR after="{}"
   local lssid lbssid lfreq lsig ltx lrx lspeed now tmp
+  [ -n "${5:-}" ] && after=$(link_json "$5")
   IFS=$'\x1f' read -r lssid lbssid lfreq lsig ltx lrx lspeed <<< "$link"
   mkdir -p "$dir" || return 1
   find "$dir" -maxdepth 1 -name '*.json' -mtime +"${ST_RAW_KEEP_DAYS:-7}" -delete 2>/dev/null
   now=$(date +%s)
   tmp=$(mktemp "$dir/.raw.XXXXXX") || return 1
-  if jq -n -c --argjson now "$now" --arg st "$st" --arg ep "$ep" --arg dev "$dev" \
+  if jq -n -c --argjson now "$now" --arg st "$st" --arg ep "$ep" --arg dev "$dev" --argjson after "$after" \
         --arg ssid "$lssid" --arg bssid "$lbssid" --arg freq "$lfreq" \
         --arg sig "$lsig" --arg tx "$ltx" --arg rx "$lrx" --arg speed "$lspeed" '
       def num: if test("^-?[0-9.]+$") then tonumber else null end;
@@ -484,7 +509,8 @@ function write_speedtest_raw_failure() {
                 | with_entries(select(.value != null))),
        link: ({speed_mbps: ($speed | num), tx_bitrate_mbps: ($tx | num),
                rx_bitrate_mbps: ($rx | num), signal_dbm: ($sig | num),
-               frequency_mhz: ($freq | num)} | with_entries(select(.value != null)))}' \
+               frequency_mhz: ($freq | num)} | with_entries(select(.value != null)))}
+      + (if ($after | length) > 0 then {link_after: $after} else {} end)' \
         > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
     chmod 0644 "$tmp"
     mv -f "$tmp" "$dir/$now-$dev-failed.json"
