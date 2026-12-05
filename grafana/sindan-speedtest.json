@@ -1,142 +1,111 @@
 {
   "title": "SINDAN speedtest",
   "uid": "sindan-speedtest",
-  "description": "SINDAN iNonius speedtests from the raw documents (sindan_speedtest_raw, kept). The map's site coordinates come from the host metrics (site.prom).",
   "tags": [
     "SINDAN",
     "perfSONAR",
     "speedtest"
   ],
   "timezone": "browser",
-  "editable": true,
   "graphTooltip": 1,
   "refresh": "5m",
+  "schemaVersion": 39,
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "version": 4,
   "time": {
     "from": "now-7d",
     "to": "now"
   },
-  "schemaVersion": 39,
-  "version": 3,
-  "annotations": {
-    "list": []
+  "description": "All hosts: SINDAN iNonius speedtests from the raw documents (sindan_speedtest_raw, kept). One host and interface: SINDAN speedtest detail. The map's site coordinates come from the host metrics (site.prom).",
+  "templating": {
+    "list": [
+      {
+        "name": "rawds",
+        "label": "Speedtests",
+        "type": "datasource",
+        "query": "grafana-opensearch-datasource",
+        "regex": "/SINDAN Raw/",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "ds",
+        "label": "Site location",
+        "type": "datasource",
+        "query": "grafana-opensearch-datasource",
+        "regex": "/Exporter Metrics/",
+        "current": {},
+        "hide": 0,
+        "description": "Exporter Metrics (prometheus_*): only the map's site coordinates (site.prom)."
+      },
+      {
+        "name": "interface",
+        "label": "Interface",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${rawds}"
+        },
+        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {},
+        "allValue": "*"
+      }
+    ]
   },
+  "links": [
+    {
+      "title": "SINDAN speedtest detail",
+      "type": "link",
+      "icon": "dashboard",
+      "tooltip": "One host and interface",
+      "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": []
+    }
+  ],
   "panels": [
     {
       "type": "row",
-      "title": "Latest test",
-      "collapsed": false,
-      "panels": [],
       "id": 1,
+      "title": "Hosts",
+      "collapsed": false,
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
         "h": 1
-      }
+      },
+      "panels": []
     },
     {
-      "type": "stat",
-      "title": "Download",
-      "description": "Latest test, as reported by inonius_v3cli.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface AND result.success:true",
-          "alias": "{{term meta.labels.interface.keyword}} IPv{{term meta.labels.ip_version.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "result.download_mbps"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Mbits",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "mappings": []
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "graphMode": "area",
-        "colorMode": "value",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 2,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
+      "type": "table",
+      "id": 20,
+      "title": "Latest test per host (last 24 h)",
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 5,
-        "h": 4
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Upload",
-      "description": "Latest test, as reported by inonius_v3cli.",
+        "w": 20,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${rawds}"
+      },
+      "timeFrom": "24h",
+      "hideTimeOverride": false,
+      "description": "The newest raw speedtest of each host, interface and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Rates in Mbit/s; median = the median window rate after the TCP ramp-up. Click a host for its detail.",
       "targets": [
         {
           "refId": "A",
@@ -145,382 +114,229 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface AND result.success:true",
-          "alias": "{{term meta.labels.interface.keyword}} IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface",
+          "alias": "",
+          "format": "table",
+          "luceneQueryType": "Metric",
+          "timeField": "@timestamp",
+          "bucketAggs": [],
           "metrics": [
             {
               "id": "1",
-              "type": "max",
-              "field": "result.upload_mbps"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
+              "type": "raw_data",
               "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
+                "order": "desc",
+                "size": "2000",
+                "useTimeRange": true
               }
             }
-          ],
-          "timeField": "@timestamp"
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "meta.id",
+                "meta.labels.interface",
+                "meta.labels.ip_version",
+                "@timestamp",
+                "result.success",
+                "result.download_mbps",
+                "stats.download.median",
+                "result.upload_mbps",
+                "stats.upload.median",
+                "result.ping_ms"
+              ]
+            }
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "meta.id": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "meta.labels.interface": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "meta.labels.ip_version": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "@timestamp": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "first"
+                ]
+              },
+              "result.success": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "first"
+                ]
+              },
+              "result.download_mbps": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "first"
+                ]
+              },
+              "stats.download.median": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "first"
+                ]
+              },
+              "result.upload_mbps": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "first"
+                ]
+              },
+              "stats.upload.median": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "first"
+                ]
+              },
+              "result.ping_ms": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "first"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "meta.id": "Host",
+              "meta.labels.interface": "Interface",
+              "meta.labels.ip_version": "IP",
+              "@timestamp (first)": "Latest",
+              "result.success (first)": "OK",
+              "result.download_mbps (first)": "Download",
+              "stats.download.median (first)": "Download median",
+              "result.upload_mbps (first)": "Upload",
+              "stats.upload.median (first)": "Upload median",
+              "result.ping_ms (first)": "Ping (ms)"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Host"
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "Mbits",
           "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "mappings": []
+          "custom": {
+            "align": "auto"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Host"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Detail of ${__data.fields.Host}",
+                    "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__data.fields.Host}&var-interface=${__data.fields.Interface}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Latest"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "OK"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "ok",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "false": {
+                        "text": "failed",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "graphMode": "area",
-        "colorMode": "value",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 3,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "gridPos": {
-        "x": 5,
-        "y": 1,
-        "w": 5,
-        "h": 4
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
       }
     },
     {
       "type": "stat",
-      "title": "Ping",
-      "description": "Latest test, as reported by inonius_v3cli.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface AND result.success:true",
-          "alias": "{{term meta.labels.interface.keyword}} IPv{{term meta.labels.ip_version.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "result.ping_ms"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "decimals": 1,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "mappings": []
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "graphMode": "area",
-        "colorMode": "value",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 4,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "gridPos": {
-        "x": 10,
-        "y": 1,
-        "w": 5,
-        "h": 4
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Jitter",
-      "description": "Latest test, as reported by inonius_v3cli.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface AND result.success:true",
-          "alias": "{{term meta.labels.interface.keyword}} IPv{{term meta.labels.ip_version.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "result.jitter_ms"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "decimals": 2,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "mappings": []
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "graphMode": "area",
-        "colorMode": "value",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 5,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "gridPos": {
-        "x": 15,
-        "y": 1,
-        "w": 5,
-        "h": 4
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Last test",
-      "description": "Time of the latest successful test (raw speedtest @timestamp = test time).",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface AND result.success:true",
-          "alias": "{{term meta.labels.interface.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "@timestamp"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "dateTimeFromNow",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "mappings": []
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "max"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "graphMode": "none",
-        "colorMode": "value",
-        "textMode": "value",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 6,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
+      "title": "Statistics errors",
       "gridPos": {
         "x": 20,
         "y": 1,
         "w": 4,
-        "h": 2
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Latest attempt",
-      "description": "result.success of the latest attempt (a failed attempt leaves a raw document with result.success false; SINDAN runs the test at most once per ST_INTERVAL).",
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${rawds}"
+      },
+      "description": "Raw speedtests in the time range that the ingest pipeline could not compute statistics for (field stats_error), all hosts.",
       "targets": [
         {
           "refId": "A",
@@ -529,35 +345,22 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
-          "alias": "{{term meta.labels.interface.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND _exists_:stats_error",
+          "alias": "",
           "metrics": [
             {
               "id": "1",
-              "type": "max",
-              "field": "result.success"
+              "type": "count"
             }
           ],
           "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
             {
               "id": "9",
               "type": "date_histogram",
               "field": "@timestamp",
               "settings": {
                 "interval": "auto",
-                "min_doc_count": "0",
+                "min_doc_count": "1",
                 "trimEdges": "0"
               }
             }
@@ -574,69 +377,40 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "green",
+                "color": "red",
                 "value": 1
               }
             ]
           },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "failed",
-                  "index": 0
-                },
-                "1": {
-                  "text": "ok",
-                  "index": 1
-                }
-              }
-            }
-          ]
+          "noValue": "0"
         },
         "overrides": []
       },
       "options": {
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "sum"
           ],
           "fields": "",
           "values": false
         },
-        "graphMode": "none",
         "colorMode": "background",
-        "textMode": "value",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
+        "graphMode": "none"
       },
-      "id": 7,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "gridPos": {
-        "x": 20,
-        "y": 3,
-        "w": 4,
-        "h": 2
-      }
+      "id": 21
     },
     {
-      "id": 15,
       "type": "row",
-      "title": "Map (all hosts)",
+      "id": 15,
+      "title": "Map",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 9,
         "w": 24,
         "h": 1
       },
@@ -646,14 +420,14 @@
       "id": 14,
       "type": "geomap",
       "title": "Speedtest by site (average of the tests in the time range; colour = IPv4 download)",
-      "description": "Hosts that export site_latitude_degrees / site_longitude_degrees (tf-perfsonar role sindan, from the inventory). Hosts without a location are not drawn. Base map: GSI blank map tiles (地理院タイル 白地図, zoom 5-14, no API key). Click a site, then the link in its tooltip, to select that host; the selected host has a thick white border.",
+      "description": "Hosts that export site_latitude_degrees / site_longitude_degrees (tf-perfsonar role sindan, from the inventory). Hosts without a location are not drawn. Base map: GSI blank map tiles (地理院タイル 白地図, zoom 5-14, no API key). Click a site, then the link in its tooltip, for that host's detail.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
       },
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 10,
         "w": 24,
         "h": 13
       },
@@ -686,8 +460,8 @@
                 "id": "links",
                 "value": [
                   {
-                    "title": "Show ${__data.fields.City} (${__data.fields.Host})",
-                    "url": "/d/sindan-speedtest/sindan-speedtest?var-ds=${ds}&var-host=${__data.fields.Host}&${__url_time_range}"
+                    "title": "Detail of ${__data.fields.City} (${__data.fields.Host})",
+                    "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__data.fields.Host}&${__url_time_range}"
                   }
                 ]
               }
@@ -733,37 +507,6 @@
           "opacity": 0.4
         },
         "layers": [
-          {
-            "type": "markers",
-            "name": "Selected host",
-            "tooltip": false,
-            "location": {
-              "mode": "coords",
-              "latitude": "Selected latitude",
-              "longitude": "Selected longitude"
-            },
-            "config": {
-              "showLegend": false,
-              "style": {
-                "size": {
-                  "fixed": 16
-                },
-                "opacity": 1,
-                "color": {
-                  "fixed": "white"
-                },
-                "symbol": {
-                  "mode": "fixed",
-                  "fixed": "img/icons/marker/circle.svg"
-                },
-                "textConfig": {
-                  "fontSize": 12,
-                  "textAlign": "center",
-                  "textBaseline": "middle"
-                }
-              }
-            }
-          },
           {
             "type": "markers",
             "name": "Sites",
@@ -973,71 +716,9 @@
             }
           ],
           "timeField": "@timestamp"
-        },
-        {
-          "refId": "sel",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${ds}"
-          },
-          "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.site_latitude_degrees AND _exists_:values.site_longitude_degrees",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "values.site_latitude_degrees.val"
-            },
-            {
-              "id": "2",
-              "type": "max",
-              "field": "values.site_longitude_degrees.val"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.id.keyword",
-              "settings": {
-                "size": "500",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "4",
-              "type": "terms",
-              "field": "meta.labels.city.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
         }
       ],
       "transformations": [
-        {
-          "id": "organize",
-          "filter": {
-            "id": "byRefId",
-            "options": "sel"
-          },
-          "options": {
-            "excludeByName": {
-              "meta.labels.city.keyword": true
-            },
-            "renameByName": {
-              "Max values.site_latitude_degrees.val": "Selected latitude",
-              "Max values.site_longitude_degrees.val": "Selected longitude"
-            }
-          }
-        },
         {
           "id": "organize",
           "options": {
@@ -1108,21 +789,33 @@
     },
     {
       "type": "row",
-      "title": "History (one point per test)",
-      "collapsed": false,
-      "panels": [],
       "id": 8,
+      "title": "All hosts, one point per test ($interface)",
+      "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 23,
         "w": 24,
         "h": 1
-      }
+      },
+      "panels": []
     },
     {
       "type": "timeseries",
-      "title": "Throughput",
-      "description": "Raw speedtests (sindan_speedtest_raw on SINDAN Raw), as reported by inonius_v3cli. Gaps longer than 1.5 h = tests missing or failed (see Latest attempt). Spread within each test: link SINDAN speedtest windows.",
+      "id": 30,
+      "title": "Download median",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${rawds}"
+      },
+      "interval": "10m",
+      "description": "Median window rate after the TCP ramp-up (stats.download.median), per host and interface. Clients that record no windows have none.",
       "targets": [
         {
           "refId": "A",
@@ -1131,18 +824,29 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
-          "alias": "{{term meta.labels.interface.keyword}} Download IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface AND result.success:true",
+          "alias": "{{term meta.id.keyword}} {{term meta.labels.interface.keyword}}",
           "metrics": [
             {
               "id": "1",
-              "type": "max",
-              "field": "result.download_mbps"
+              "type": "avg",
+              "field": "stats.download.median"
             }
           ],
           "bucketAggs": [
             {
               "id": "2",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "50",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "3",
               "type": "terms",
               "field": "meta.labels.interface.keyword",
               "settings": {
@@ -1154,76 +858,12 @@
               }
             },
             {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
               "id": "9",
               "type": "date_histogram",
               "field": "@timestamp",
               "settings": {
                 "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
-          "alias": "{{term meta.labels.interface.keyword}} Upload IPv{{term meta.labels.ip_version.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "result.upload_mbps"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
                 "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
                 "trimEdges": "0"
               }
             }
@@ -1234,44 +874,51 @@
       "fieldConfig": {
         "defaults": {
           "unit": "Mbits",
+          "decimals": 0,
+          "min": 0,
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 2,
+            "lineWidth": 1,
+            "pointSize": 4,
             "showPoints": "always",
-            "pointSize": 5,
-            "spanNulls": 5400000,
-            "fillOpacity": 0,
-            "axisLabel": "Mbps"
-          }
+            "spanNulls": 7200000
+          },
+          "links": [
+            {
+              "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-interface=${__field.labels[\"meta.labels.interface.keyword\"]}&${__url_time_range}"
+            }
+          ]
         },
         "overrides": []
       },
       "options": {
         "legend": {
-          "showLegend": true,
           "displayMode": "list",
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
-      },
-      "id": 9,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 24,
-        "h": 8
       }
     },
     {
       "type": "timeseries",
-      "title": "Ping and jitter",
-      "description": "Raw speedtests (sindan_speedtest_raw, kept).",
+      "id": 31,
+      "title": "Upload median",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${rawds}"
+      },
+      "interval": "10m",
+      "description": "Median window rate after the TCP ramp-up (stats.upload.median), per host and interface.",
       "targets": [
         {
           "refId": "A",
@@ -1280,12 +927,115 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
-          "alias": "{{term meta.labels.interface.keyword}} Ping IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface AND result.success:true",
+          "alias": "{{term meta.id.keyword}} {{term meta.labels.interface.keyword}}",
           "metrics": [
             {
               "id": "1",
-              "type": "max",
+              "type": "avg",
+              "field": "stats.upload.median"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "50",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.interface.keyword",
+              "settings": {
+                "size": "10",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1",
+                "missing": "-"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "always",
+            "spanNulls": 7200000
+          },
+          "links": [
+            {
+              "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-interface=${__field.labels[\"meta.labels.interface.keyword\"]}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 32,
+      "title": "Ping",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${rawds}"
+      },
+      "interval": "10m",
+      "description": "Ping as reported by inonius_v3cli, per host and interface.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface AND result.success:true",
+          "alias": "{{term meta.id.keyword}} {{term meta.labels.interface.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
               "field": "result.ping_ms"
             }
           ],
@@ -1293,58 +1043,16 @@
             {
               "id": "2",
               "type": "terms",
-              "field": "meta.labels.interface.keyword",
+              "field": "meta.id.keyword",
               "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "size": "10",
+                "size": "50",
                 "order": "asc",
                 "orderBy": "_term",
                 "min_doc_count": "1"
               }
             },
             {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
-          "alias": "{{term meta.labels.interface.keyword}} Jitter IPv{{term meta.labels.ip_version.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "result.jitter_ms"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
+              "id": "3",
               "type": "terms",
               "field": "meta.labels.interface.keyword",
               "settings": {
@@ -1356,23 +1064,12 @@
               }
             },
             {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
               "id": "9",
               "type": "date_histogram",
               "field": "@timestamp",
               "settings": {
                 "interval": "auto",
-                "min_doc_count": "0",
+                "min_doc_count": "1",
                 "trimEdges": "0"
               }
             }
@@ -1383,44 +1080,51 @@
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
+          "decimals": 0,
+          "min": 0,
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 2,
+            "lineWidth": 1,
+            "pointSize": 4,
             "showPoints": "always",
-            "pointSize": 5,
-            "spanNulls": 5400000,
-            "fillOpacity": 0,
-            "axisLabel": "ms"
-          }
+            "spanNulls": 7200000
+          },
+          "links": [
+            {
+              "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-interface=${__field.labels[\"meta.labels.interface.keyword\"]}&${__url_time_range}"
+            }
+          ]
         },
         "overrides": []
       },
       "options": {
         "legend": {
-          "showLegend": true,
           "displayMode": "list",
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
-      },
-      "id": 10,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 28,
-        "w": 24,
-        "h": 8
       }
     },
     {
       "type": "timeseries",
-      "title": "Wi-Fi link before each test",
-      "description": "iw link of the bound interface right before each speedtest: signal (dBm, left) and tx/rx bitrate (Mbps, right), per SSID/BSSID.",
+      "id": 33,
+      "title": "Failed attempts",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${rawds}"
+      },
+      "interval": "1h",
+      "description": "Raw documents with result.success false, per hour.",
       "targets": [
         {
           "refId": "A",
@@ -1429,18 +1133,28 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface AND _exists_:link.signal_dbm",
-          "alias": "{{term meta.labels.interface.keyword}} signal {{term meta.labels.bssid.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface AND result.success:false",
+          "alias": "{{term meta.id.keyword}} {{term meta.labels.interface.keyword}}",
           "metrics": [
             {
               "id": "1",
-              "type": "max",
-              "field": "link.signal_dbm"
+              "type": "count"
             }
           ],
           "bucketAggs": [
             {
               "id": "2",
+              "type": "terms",
+              "field": "meta.id.keyword",
+              "settings": {
+                "size": "50",
+                "order": "asc",
+                "orderBy": "_term",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "3",
               "type": "terms",
               "field": "meta.labels.interface.keyword",
               "settings": {
@@ -1452,129 +1166,12 @@
               }
             },
             {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.bssid.keyword",
-              "settings": {
-                "size": "20",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
               "id": "9",
               "type": "date_histogram",
               "field": "@timestamp",
               "settings": {
                 "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface AND _exists_:link.signal_dbm",
-          "alias": "{{term meta.labels.interface.keyword}} tx bitrate {{term meta.labels.bssid.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "link.tx_bitrate_mbps"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
                 "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.bssid.keyword",
-              "settings": {
-                "size": "20",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface AND _exists_:link.signal_dbm",
-          "alias": "{{term meta.labels.interface.keyword}} rx bitrate {{term meta.labels.bssid.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "max",
-              "field": "link.rx_bitrate_mbps"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "meta.labels.interface.keyword",
-              "settings": {
-                "size": "10",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1",
-                "missing": "-"
-              }
-            },
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.bssid.keyword",
-              "settings": {
-                "size": "20",
-                "order": "asc",
-                "orderBy": "_term",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
                 "trimEdges": "0"
               }
             }
@@ -1584,273 +1181,36 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "Mbits",
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
             "showPoints": "always",
-            "pointSize": 5,
-            "spanNulls": 5400000,
-            "fillOpacity": 0,
-            "axisLabel": "Mbps"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".* signal .*"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "suffix: dBm"
-              },
-              {
-                "id": "custom.axisPlacement",
-                "value": "left"
-              },
-              {
-                "id": "custom.axisLabel",
-                "value": "dBm"
-              }
-            ]
+            "spanNulls": 7200000,
+            "fillOpacity": 80
           },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".* (tx|rx) bitrate .*"
-            },
-            "properties": [
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              }
-            ]
-          }
-        ]
+          "links": [
+            {
+              "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-interface=${__field.labels[\"meta.labels.interface.keyword\"]}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": []
       },
       "options": {
         "legend": {
-          "showLegend": true,
           "displayMode": "list",
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
-      },
-      "id": 13,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 36,
-        "w": 24,
-        "h": 8
       }
-    },
-    {
-      "type": "row",
-      "title": "Tests (selected time range)",
-      "collapsed": false,
-      "panels": [],
-      "id": 11,
-      "gridPos": {
-        "x": 0,
-        "y": 44,
-        "w": 24,
-        "h": 1
-      }
-    },
-    {
-      "type": "table",
-      "title": "Tests",
-      "description": "One row per raw speedtest document, newest first (a failed attempt: OK false, no IP version).",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
-          "alias": "",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "raw_data",
-              "settings": {
-                "size": "500"
-              }
-            }
-          ],
-          "bucketAggs": [],
-          "timeField": "@timestamp"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "includeByName": {
-              "@timestamp": true,
-              "meta.labels.endpoint": true,
-              "meta.labels.ip_version": true,
-              "meta.labels.server": true,
-              "meta.labels.org": true,
-              "result.success": true,
-              "result.download_mbps": true,
-              "result.upload_mbps": true,
-              "result.ping_ms": true,
-              "result.jitter_ms": true,
-              "result.exit_status": true,
-              "meta.labels.interface": true,
-              "meta.labels.ssid": true,
-              "meta.labels.bssid": true
-            },
-            "renameByName": {
-              "meta.labels.endpoint": "Endpoint",
-              "meta.labels.ip_version": "IP",
-              "meta.labels.server": "Server",
-              "meta.labels.org": "Org",
-              "result.success": "OK",
-              "result.download_mbps": "Download (Mbps)",
-              "result.upload_mbps": "Upload (Mbps)",
-              "result.ping_ms": "Ping (ms)",
-              "result.jitter_ms": "Jitter (ms)",
-              "result.exit_status": "Exit status",
-              "meta.labels.interface": "Interface",
-              "meta.labels.ssid": "SSID",
-              "meta.labels.bssid": "BSSID"
-            }
-          }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "@timestamp",
-                "desc": true
-              }
-            ]
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "id": 12,
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 45,
-        "w": 24,
-        "h": 9
-      }
-    }
-  ],
-  "templating": {
-    "list": [
-      {
-        "name": "ds",
-        "label": "Site location",
-        "type": "datasource",
-        "query": "grafana-opensearch-datasource",
-        "regex": "/Exporter Metrics/",
-        "current": {},
-        "hide": 0,
-        "description": "Exporter Metrics (prometheus_*): only the map's site coordinates (site.prom)."
-      },
-      {
-        "name": "rawds",
-        "label": "Speedtests",
-        "type": "datasource",
-        "query": "grafana-opensearch-datasource",
-        "regex": "/SINDAN Raw/",
-        "current": {},
-        "hide": 0
-      },
-      {
-        "name": "host",
-        "label": "Host",
-        "type": "query",
-        "datasource": {
-          "type": "grafana-opensearch-datasource",
-          "uid": "${rawds}"
-        },
-        "hide": 0,
-        "query": "{\"find\": \"terms\", \"field\": \"meta.id.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
-        "refresh": 2,
-        "sort": 1,
-        "multi": false,
-        "includeAll": false,
-        "current": {},
-        "definition": "{\"find\": \"terms\", \"field\": \"meta.id.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}"
-      },
-      {
-        "name": "endpoint",
-        "label": "Endpoint",
-        "type": "query",
-        "datasource": {
-          "type": "grafana-opensearch-datasource",
-          "uid": "${rawds}"
-        },
-        "hide": 0,
-        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.endpoint.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
-        "refresh": 2,
-        "sort": 1,
-        "multi": true,
-        "includeAll": true,
-        "current": {},
-        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.endpoint.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
-        "allValue": "*"
-      },
-      {
-        "name": "interface",
-        "label": "Interface",
-        "type": "query",
-        "datasource": {
-          "type": "grafana-opensearch-datasource",
-          "uid": "${rawds}"
-        },
-        "hide": 0,
-        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
-        "refresh": 2,
-        "sort": 1,
-        "multi": true,
-        "includeAll": true,
-        "current": {},
-        "allValue": "*",
-        "options": [],
-        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}"
-      }
-    ]
-  },
-  "links": [
-    {
-      "title": "SINDAN speedtest windows (spread per test)",
-      "type": "link",
-      "icon": "dashboard",
-      "tooltip": "Per-window statistics of the raw speedtests, same host",
-      "url": "/d/sindan-speedtest-windows/sindan-speedtest-windows?var-host=${host}&${interface:queryparam}",
-      "keepTime": true,
-      "includeVars": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": []
     }
   ]
 }
