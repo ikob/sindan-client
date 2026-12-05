@@ -337,8 +337,12 @@ function cmdset_speedtest_dev() {
   if [ -n "${PROM_TEXTFILE_DIR:-}" ]; then
     write_speedtest_metrics "$target" "$dev" "$result" "$speedtest_ans" "$link"
   fi
-  if [ -n "${ST_RAW_DIR:-}" ] && [ "$result" = "$SUCCESS" ]; then
-    write_speedtest_raw "$target" "$dev" "$speedtest_ans" "$link"
+  if [ -n "${ST_RAW_DIR:-}" ]; then
+    if [ "$result" = "$SUCCESS" ]; then
+      write_speedtest_raw "$target" "$dev" "$speedtest_ans" "$link"
+    else
+      write_speedtest_raw_failure "$target" "$dev" "$stat" "$link"
+    fi
   fi
   if [ "$VERBOSE" = "yes" ]; then
     if [ "$result" = "$SUCCESS" ]; then
@@ -371,8 +375,10 @@ function speedtest_due() {
 # reported, the byte-count windows of the download and upload when the client
 # records them (inonius_v3cli --window-bytes, the ant fork), and the labels of
 # the sindan_speedtest_* series (meta.labels). File names start with the test
-# time so they sort in test order. Files older than ST_RAW_KEEP_DAYS (default
-# 7) are removed: the shipper has had that long to send them.
+# time so they sort in test order. result.success is true; a failed test
+# leaves one document without an IP version (write_speedtest_raw_failure).
+# Files older than ST_RAW_KEEP_DAYS (default 7) are removed: the shipper has
+# had that long to send them.
 # write_speedtest_raw <endpoint> <interface> <inonius json> [<link>]
 function write_speedtest_raw() {
   if [ $# -lt 3 ]; then
@@ -403,7 +409,7 @@ function write_speedtest_raw() {
            meta: {labels: {endpoint: $ep, interface: $dev, ip_version: $v,
                            server: ($r.server // ""), org: ($d[$k + "_info"].org // ""),
                            ssid: $ssid, bssid: $bssid}},
-           result: ({timestamp: $r.timestamp, download_mbps: $r.download,
+           result: ({success: true, timestamp: $r.timestamp, download_mbps: $r.download,
                      upload_mbps: $r.upload, ping_ms: $r.ping, jitter_ms: $r.jitter,
                      mss: $d[$k + "_info"].mss} | with_entries(select(.value != null))),
            link: ({speed_mbps: ($speed | num), tx_bitrate_mbps: ($tx | num),
@@ -417,6 +423,43 @@ function write_speedtest_raw() {
       rm -f "$tmp"
     fi
   done
+}
+
+# A failed speedtest as one raw document in ${ST_RAW_DIR}, next to those of
+# write_speedtest_raw: the time of the attempt, the labels without an IP
+# version (no result says which), result.success false and the exit status
+# of inonius_v3cli, and the link before the test.
+# write_speedtest_raw_failure <endpoint> <interface> <exit status> [<link>]
+function write_speedtest_raw_failure() {
+  if [ $# -lt 3 ]; then
+    echo "ERROR: write_speedtest_raw_failure <endpoint> <interface> <status> [<link>]." 1>&2
+    return 1
+  fi
+  local ep=$1 dev=$2 st=$3 link=${4:-} dir=$ST_RAW_DIR
+  local lssid lbssid lfreq lsig ltx lrx lspeed now tmp
+  IFS=$'\x1f' read -r lssid lbssid lfreq lsig ltx lrx lspeed <<< "$link"
+  mkdir -p "$dir" || return 1
+  find "$dir" -maxdepth 1 -name '*.json' -mtime +"${ST_RAW_KEEP_DAYS:-7}" -delete 2>/dev/null
+  now=$(date +%s)
+  tmp=$(mktemp "$dir/.raw.XXXXXX") || return 1
+  if jq -n -c --argjson now "$now" --arg st "$st" --arg ep "$ep" --arg dev "$dev" \
+        --arg ssid "$lssid" --arg bssid "$lbssid" --arg freq "$lfreq" \
+        --arg sig "$lsig" --arg tx "$ltx" --arg rx "$lrx" --arg speed "$lspeed" '
+      def num: if test("^-?[0-9.]+$") then tonumber else null end;
+      {"@timestamp": ($now | todate),
+       type: "sindan_speedtest_raw",
+       meta: {labels: {endpoint: $ep, interface: $dev, ssid: $ssid, bssid: $bssid}},
+       result: ({success: false, timestamp: $now, exit_status: ($st | num)}
+                | with_entries(select(.value != null))),
+       link: ({speed_mbps: ($speed | num), tx_bitrate_mbps: ($tx | num),
+               rx_bitrate_mbps: ($rx | num), signal_dbm: ($sig | num),
+               frequency_mhz: ($freq | num)} | with_entries(select(.value != null)))}' \
+        > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+    chmod 0644 "$tmp"
+    mv -f "$tmp" "$dir/$now-$dev-failed.json"
+  else
+    rm -f "$tmp"
+  fi
 }
 
 # Escape a Prometheus label value.

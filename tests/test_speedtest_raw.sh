@@ -41,8 +41,8 @@ test_document_has_result_labels_link_and_windows() {
     "$(jq -r '"\(.type) \(."@timestamp")"' "$f")" "type, @timestamp"
   assert_eq "eth1 6 ipv6-librespeed2 https://api.example/ AS64512 Example" \
     "$(jq -r '.meta.labels | "\(.interface) \(.ip_version) \(.server) \(.endpoint) \(.org)"' "$f")" "labels"
-  assert_eq "7500 1800 2 1440" \
-    "$(jq -r '.result | "\(.download_mbps) \(.upload_mbps) \(.ping_ms) \(.mss)"' "$f")" "result"
+  assert_eq "true 7500 1800 2 1440" \
+    "$(jq -r '.result | "\(.success) \(.download_mbps) \(.upload_mbps) \(.ping_ms) \(.mss)"' "$f")" "result"
   assert_eq '{"speed_mbps":100000}' "$(jq -c .link "$f")" "only known link values"
   assert_eq "10485760 3 300000" \
     "$(jq -r '.windows | "\(.window_bytes) \(.download.t_us | length) \(.download.t_us[-1])"' "$f")" "windows"
@@ -68,6 +68,18 @@ test_old_files_are_removed() {
   write_speedtest_raw https://api.example/ eth1 "$RAW_JSON"
   [ -e "$ST_RAW_DIR/1577836800-eth1-ipv4.json" ] && fail "old file kept"
   assert_eq 2 "$(ls "$ST_RAW_DIR" | wc -l | tr -d ' ')" "new files"
+}
+
+test_a_failed_test_leaves_one_document() {
+  setup_raw
+  write_speedtest_raw_failure https://api.example/ eth1 3 "$(link_snapshot "" "" "" "" "" "" 1000)"
+  local f
+  f=$(cd "$ST_RAW_DIR" && echo *-eth1-failed.json)
+  [ -e "$ST_RAW_DIR/$f" ] || fail "no failed document: $(ls "$ST_RAW_DIR")"
+  assert_json_valid "$ST_RAW_DIR/$f"
+  assert_eq "sindan_speedtest_raw false 3 eth1 false 1000" \
+    "$(jq -r '"\(.type) \(.result.success) \(.result.exit_status) \(.meta.labels.interface) \(.meta.labels | has("ip_version")) \(.link.speed_mbps)"' "$ST_RAW_DIR/$f")" "document"
+  assert_eq "${f%%-*}" "$(jq -r .result.timestamp "$ST_RAW_DIR/$f")" "named by the attempt time"
 }
 
 run_tests
