@@ -105,7 +105,7 @@
       },
       "timeFrom": "24h",
       "hideTimeOverride": false,
-      "description": "The newest raw speedtest of each host, interface and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate with confidence interval, spread.",
+      "description": "The newest raw speedtest of each host, interface and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate and spread (p10 to p90 of 100 ms bins).",
       "targets": [
         {
           "refId": "A",

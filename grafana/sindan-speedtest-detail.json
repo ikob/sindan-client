@@ -711,7 +711,7 @@
     {
       "type": "row",
       "id": 8,
-      "title": "Throughput per test: estimate with 95% confidence interval",
+      "title": "Throughput per test: estimate and spread of 100 ms bins",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -797,66 +797,6 @@
           "timeField": "@timestamp"
         },
         {
-          "refId": "L",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:\"$interface\" AND result.success:true",
-          "alias": "95% CI low",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "stats.download_ci.low"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "H",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:\"$interface\" AND result.success:true",
-          "alias": "95% CI high",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "stats.download_ci.high"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
           "refId": "B",
           "datasource": {
             "type": "grafana-opensearch-datasource",
@@ -869,7 +809,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.download_ci.mbps"
+              "field": "stats.download.steady_mbps"
             }
           ],
           "bucketAggs": [
@@ -917,7 +857,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "description": "One point per test ($host, $interface). estimate: the download after the first 1.5 s (TCP ramp-up), bytes over time of the byte-count windows (all streams, as received), with its 95% confidence interval (dark band) from overlapping batch means of chunks of k windows (stats.download_ci). Light band: p10 to p90 of 100 ms bins. reported: iNonius's own result (whole test, ramp-up included). reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
+      "description": "One point per test ($host, $interface). estimate: the download after the first 1.5 s (TCP ramp-up), bytes over time of the byte-count windows (all streams, as received; stats.download.steady_mbps). Band: p10 to p90 of the 100 ms bins, the spread of the throughput during the test. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
       "fieldConfig": {
         "defaults": {
           "unit": "Mbits",
@@ -944,7 +884,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "super-light-blue"
+                  "fixedColor": "light-blue"
                 }
               },
               {
@@ -967,7 +907,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "super-light-blue"
+                  "fixedColor": "light-blue"
                 }
               },
               {
@@ -984,61 +924,7 @@
               },
               {
                 "id": "custom.fillOpacity",
-                "value": 20
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "95% CI low"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "semi-dark-blue"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 0
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "95% CI high"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "semi-dark-blue"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 0
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              },
-              {
-                "id": "custom.fillBelowTo",
-                "value": "95% CI low"
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 60
+                "value": 30
               }
             ]
           },
@@ -1181,66 +1067,6 @@
           "timeField": "@timestamp"
         },
         {
-          "refId": "L",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:\"$interface\" AND result.success:true",
-          "alias": "95% CI low",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "stats.upload_ci.low"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "H",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:\"$interface\" AND result.success:true",
-          "alias": "95% CI high",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "stats.upload_ci.high"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
           "refId": "B",
           "datasource": {
             "type": "grafana-opensearch-datasource",
@@ -1253,7 +1079,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.upload_ci.mbps"
+              "field": "stats.upload_posts.steady_mbps"
             }
           ],
           "bucketAggs": [
@@ -1301,7 +1127,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "description": "One point per test ($host, $interface). estimate: the upload after the first 3 s from the server's responses to the 1 MiB POSTs of all streams (ant fork v0.0.8-ant.3+; one response = 1 MiB received), bytes over time, with its 95% confidence interval (dark band) from overlapping batch means of chunks of k responses (stats.upload_ci). Light band: p10 to p90 of 100 ms bins. reported: iNonius's own result. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
+      "description": "One point per test ($host, $interface). estimate: the upload after the first 3 s from the 1 MiB POSTs of all streams, each spread over its time from start to the server's response (ant fork v0.0.8-ant.3+; stats.upload_posts.steady_mbps). Band: p10 to p90 of the 100 ms bins, the spread of the throughput during the test. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
       "fieldConfig": {
         "defaults": {
           "unit": "Mbits",
@@ -1328,7 +1154,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "super-light-green"
+                  "fixedColor": "light-blue"
                 }
               },
               {
@@ -1351,7 +1177,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "super-light-green"
+                  "fixedColor": "light-blue"
                 }
               },
               {
@@ -1368,61 +1194,7 @@
               },
               {
                 "id": "custom.fillOpacity",
-                "value": 20
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "95% CI low"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "semi-dark-green"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 0
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "95% CI high"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "semi-dark-green"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 0
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              },
-              {
-                "id": "custom.fillBelowTo",
-                "value": "95% CI low"
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 60
+                "value": 30
               }
             ]
           },
@@ -1912,7 +1684,7 @@
         "type": "grafana-opensearch-datasource",
         "uid": "${rawds}"
       },
-      "description": "Newest first. Rates in Mbit/s. estimate = bytes over time after the grace period, ±95% = half width of its confidence interval (overlapping batch means, chunks of k events); p10/p90 of 100 ms bins; res ms = median duration of one window / POST, empty for clients older than v3cli ant.3. A failed attempt: OK false, exit = inonius_v3cli's exit status.",
+      "description": "Newest first. Rates in Mbit/s. estimate = bytes over time after the grace period; p10/median/p90 of the 100 ms bins; res ms = median duration of one window / POST, empty for clients older than v3cli ant.3. A failed attempt: OK false, exit = inonius_v3cli's exit status.",
       "targets": [
         {
           "refId": "A",
@@ -1952,17 +1724,15 @@
                 "meta.labels.ip_version",
                 "meta.labels.server",
                 "result.download_mbps",
-                "stats.download_ci.mbps",
-                "stats.download_ci.ci95_mbps",
-                "stats.download_ci.k",
+                "stats.download.steady_mbps",
                 "stats.download.p10",
+                "stats.download.median",
                 "stats.download.p90",
                 "stats.download.resolution_ms",
                 "result.upload_mbps",
-                "stats.upload_ci.mbps",
-                "stats.upload_ci.ci95_mbps",
-                "stats.upload_ci.k",
+                "stats.upload_posts.steady_mbps",
                 "stats.upload_posts.p10",
+                "stats.upload_posts.median",
                 "stats.upload_posts.p90",
                 "stats.upload_posts.resolution_ms",
                 "result.ping_ms",
@@ -1982,31 +1752,26 @@
               "meta.labels.ip_version": 3,
               "meta.labels.server": 4,
               "result.download_mbps": 5,
-              "stats.download_ci.mbps": 6,
-              "stats.download_ci.ci95_mbps": 7,
-              "stats.download_ci.k": 8,
-              "stats.download.p10": 9,
-              "stats.download.p90": 10,
-              "stats.download.resolution_ms": 11,
-              "result.upload_mbps": 12,
-              "stats.upload_ci.mbps": 13,
-              "stats.upload_ci.ci95_mbps": 14,
-              "stats.upload_ci.k": 15,
-              "stats.upload_posts.p10": 16,
-              "stats.upload_posts.p90": 17,
-              "stats.upload_posts.resolution_ms": 18,
-              "result.ping_ms": 19,
-              "stats.method": 20,
-              "stats_error": 21
+              "stats.download.steady_mbps": 6,
+              "stats.download.p10": 7,
+              "stats.download.median": 8,
+              "stats.download.p90": 9,
+              "stats.download.resolution_ms": 10,
+              "result.upload_mbps": 11,
+              "stats.upload_posts.steady_mbps": 12,
+              "stats.upload_posts.p10": 13,
+              "stats.upload_posts.median": 14,
+              "stats.upload_posts.p90": 15,
+              "stats.upload_posts.resolution_ms": 16,
+              "result.ping_ms": 17,
+              "stats.method": 18,
+              "stats_error": 19
             },
             "renameByName": {
               "@timestamp": "time",
               "meta.labels.ip_version": "IP",
               "meta.labels.server": "server",
               "result.download_mbps": "DL reported",
-              "stats.download_ci.mbps": "DL estimate",
-              "stats.download_ci.ci95_mbps": "DL ±95%",
-              "stats.download_ci.k": "DL k",
               "stats.download.p10": "DL p10",
               "stats.download.median": "DL median",
               "stats.download.p90": "DL p90",
@@ -2014,9 +1779,6 @@
               "stats.download.n": "DL bins",
               "stats.download.resolution_ms": "DL res ms",
               "result.upload_mbps": "UL reported",
-              "stats.upload_ci.mbps": "UL estimate",
-              "stats.upload_ci.ci95_mbps": "UL ±95%",
-              "stats.upload_ci.k": "UL k",
               "stats.upload_posts.p10": "UL p10",
               "stats.upload_posts.median": "UL median",
               "stats.upload_posts.p90": "UL p90",
@@ -2027,7 +1789,9 @@
               "stats.method": "method",
               "stats_error": "error",
               "result.success": "OK",
-              "result.exit_status": "exit"
+              "result.exit_status": "exit",
+              "stats.download.steady_mbps": "DL estimate",
+              "stats.upload_posts.steady_mbps": "UL estimate"
             }
           }
         }
