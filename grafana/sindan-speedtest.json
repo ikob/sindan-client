@@ -105,7 +105,7 @@
       },
       "timeFrom": "24h",
       "hideTimeOverride": false,
-      "description": "The newest raw speedtest of each host, interface and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Rates in Mbit/s; median = the median window rate after the TCP ramp-up. Click a host for its detail.",
+      "description": "The newest raw speedtest of each host, interface and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate with confidence interval, spread.",
       "targets": [
         {
           "refId": "A",
@@ -145,9 +145,7 @@
                 "@timestamp",
                 "result.success",
                 "result.download_mbps",
-                "stats.download.median",
                 "result.upload_mbps",
-                "stats.upload_posts.median",
                 "result.ping_ms"
               ]
             }
@@ -187,19 +185,7 @@
                   "first"
                 ]
               },
-              "stats.download.median": {
-                "operation": "aggregate",
-                "aggregations": [
-                  "first"
-                ]
-              },
               "result.upload_mbps": {
-                "operation": "aggregate",
-                "aggregations": [
-                  "first"
-                ]
-              },
-              "stats.upload_posts.median": {
                 "operation": "aggregate",
                 "aggregations": [
                   "first"
@@ -224,9 +210,7 @@
               "@timestamp (first)": "Latest",
               "result.success (first)": "OK",
               "result.download_mbps (first)": "Download",
-              "stats.download.median (first)": "Download median",
               "result.upload_mbps (first)": "Upload",
-              "stats.upload_posts.median (first)": "Upload median",
               "result.ping_ms (first)": "Ping (ms)"
             }
           }
@@ -803,7 +787,7 @@
     {
       "type": "timeseries",
       "id": 30,
-      "title": "Download median",
+      "title": "Download",
       "gridPos": {
         "x": 0,
         "y": 24,
@@ -815,7 +799,7 @@
         "uid": "${rawds}"
       },
       "interval": "10m",
-      "description": "Median window rate after the TCP ramp-up (stats.download.median), per host and interface. Clients that record no windows have none.",
+      "description": "Download as reported by iNonius (inonius_v3cli), per test of each host and interface.",
       "targets": [
         {
           "refId": "A",
@@ -830,7 +814,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.download.median"
+              "field": "result.download_mbps"
             }
           ],
           "bucketAggs": [
@@ -906,7 +890,7 @@
     {
       "type": "timeseries",
       "id": 31,
-      "title": "Upload median",
+      "title": "Upload",
       "gridPos": {
         "x": 12,
         "y": 24,
@@ -918,7 +902,7 @@
         "uid": "${rawds}"
       },
       "interval": "10m",
-      "description": "Median 100 ms upload rate from the per-POST record after the first 3 s (stats.upload_posts.median), per host and interface. Clients older than v3cli ant.3 have none.",
+      "description": "Upload as reported by iNonius (inonius_v3cli), per test of each host and interface.",
       "targets": [
         {
           "refId": "A",
@@ -933,7 +917,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.upload_posts.median"
+              "field": "result.upload_mbps"
             }
           ],
           "bucketAggs": [
