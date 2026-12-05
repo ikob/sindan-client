@@ -147,7 +147,7 @@
                 "result.download_mbps",
                 "stats.download.median",
                 "result.upload_mbps",
-                "stats.upload.median",
+                "stats.upload_posts.median",
                 "result.ping_ms"
               ]
             }
@@ -199,7 +199,7 @@
                   "first"
                 ]
               },
-              "stats.upload.median": {
+              "stats.upload_posts.median": {
                 "operation": "aggregate",
                 "aggregations": [
                   "first"
@@ -226,7 +226,7 @@
               "result.download_mbps (first)": "Download",
               "stats.download.median (first)": "Download median",
               "result.upload_mbps (first)": "Upload",
-              "stats.upload.median (first)": "Upload median",
+              "stats.upload_posts.median (first)": "Upload median",
               "result.ping_ms (first)": "Ping (ms)"
             }
           }
@@ -918,7 +918,7 @@
         "uid": "${rawds}"
       },
       "interval": "10m",
-      "description": "Median window rate after the TCP ramp-up (stats.upload.median), per host and interface.",
+      "description": "Median 100 ms upload rate from the per-POST record after the first 3 s (stats.upload_posts.median), per host and interface. Clients older than v3cli ant.3 have none.",
       "targets": [
         {
           "refId": "A",
@@ -933,7 +933,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.upload.median"
+              "field": "stats.upload_posts.median"
             }
           ],
           "bucketAggs": [

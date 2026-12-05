@@ -917,7 +917,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "description": "One point per test ($host, $interface). The download is split into windows of window_bytes (10 MiB over all 3 streams); the windows of the first stats.download.grace_s seconds (TCP ramp-up) are dropped and each remaining window gives one rate. Band: p10 to p90 of those rates; median; max. steady: their bytes over their time. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
+      "description": "One point per test ($host, $interface). The download is split into windows of window_bytes over all streams, counted as received; the windows of the first stats.download.grace_s seconds (TCP ramp-up) are dropped and each remaining window gives one rate. Band: p10 to p90 of those rates; median; max. steady: their bytes over their time. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
       "fieldConfig": {
         "defaults": {
           "unit": "Mbits",
@@ -1123,7 +1123,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.upload.p10"
+              "field": "stats.upload_posts.p10"
             }
           ],
           "bucketAggs": [
@@ -1153,7 +1153,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.upload.median"
+              "field": "stats.upload_posts.median"
             }
           ],
           "bucketAggs": [
@@ -1183,7 +1183,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.upload.p90"
+              "field": "stats.upload_posts.p90"
             }
           ],
           "bucketAggs": [
@@ -1213,7 +1213,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.upload.max"
+              "field": "stats.upload_posts.max"
             }
           ],
           "bucketAggs": [
@@ -1273,7 +1273,7 @@
             {
               "id": "1",
               "type": "avg",
-              "field": "stats.upload.steady_mbps"
+              "field": "stats.upload_posts.steady_mbps"
             }
           ],
           "bucketAggs": [
@@ -1291,7 +1291,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "description": "One point per test ($host, $interface). The upload is split into windows of window_bytes (10 MiB over all 3 streams); the windows of the first stats.upload.grace_s seconds (TCP ramp-up) are dropped and each remaining window gives one rate. Band: p10 to p90 of those rates; median; max. steady: their bytes over their time. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
+      "description": "One point per test ($host, $interface). The upload from the per-POST record (stats.upload_posts, ant fork v0.0.8-ant.3+): each stream's 1 MiB POSTs from start to the server's response, spread over their time into 100 ms bins after the first 3 s; band: p10 to p90 of the bins; median; max. steady: the bytes of the bins over their time. Tests by older clients have no upload spread. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
       "fieldConfig": {
         "defaults": {
           "unit": "Mbits",
@@ -1892,7 +1892,7 @@
         "type": "grafana-opensearch-datasource",
         "uid": "${rawds}"
       },
-      "description": "Newest first. Rates in Mbit/s; n = windows after the grace period. A failed attempt: OK false, exit = inonius_v3cli's exit status.",
+      "description": "Newest first. Rates in Mbit/s. DL: windows after the grace period (n). UL: the per-POST record in 100 ms bins (bins), empty for clients older than v3cli ant.3. A failed attempt: OK false, exit = inonius_v3cli's exit status.",
       "targets": [
         {
           "refId": "A",
@@ -1939,12 +1939,12 @@
                 "stats.download.max",
                 "stats.download.n",
                 "result.upload_mbps",
-                "stats.upload.steady_mbps",
-                "stats.upload.p10",
-                "stats.upload.median",
-                "stats.upload.p90",
-                "stats.upload.max",
-                "stats.upload.n",
+                "stats.upload_posts.steady_mbps",
+                "stats.upload_posts.p10",
+                "stats.upload_posts.median",
+                "stats.upload_posts.p90",
+                "stats.upload_posts.max",
+                "stats.upload_posts.n",
                 "result.ping_ms",
                 "stats.method",
                 "stats_error"
@@ -1969,12 +1969,12 @@
               "stats.download.max": 10,
               "stats.download.n": 11,
               "result.upload_mbps": 12,
-              "stats.upload.steady_mbps": 13,
-              "stats.upload.p10": 14,
-              "stats.upload.median": 15,
-              "stats.upload.p90": 16,
-              "stats.upload.max": 17,
-              "stats.upload.n": 18,
+              "stats.upload_posts.steady_mbps": 13,
+              "stats.upload_posts.p10": 14,
+              "stats.upload_posts.median": 15,
+              "stats.upload_posts.p90": 16,
+              "stats.upload_posts.max": 17,
+              "stats.upload_posts.n": 18,
               "result.ping_ms": 19,
               "stats.method": 20,
               "stats_error": 21
@@ -1991,12 +1991,12 @@
               "stats.download.max": "DL max",
               "stats.download.n": "DL n",
               "result.upload_mbps": "UL reported",
-              "stats.upload.steady_mbps": "UL steady",
-              "stats.upload.p10": "UL p10",
-              "stats.upload.median": "UL median",
-              "stats.upload.p90": "UL p90",
-              "stats.upload.max": "UL max",
-              "stats.upload.n": "UL n",
+              "stats.upload_posts.steady_mbps": "UL steady",
+              "stats.upload_posts.p10": "UL p10",
+              "stats.upload_posts.median": "UL median",
+              "stats.upload_posts.p90": "UL p90",
+              "stats.upload_posts.max": "UL max",
+              "stats.upload_posts.n": "UL bins",
               "result.ping_ms": "ping ms",
               "stats.method": "method",
               "stats_error": "error",
