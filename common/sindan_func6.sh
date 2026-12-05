@@ -290,6 +290,13 @@ function cmdset_speedtest() {
   if [ -n "${PROM_TEXTFILE_DIR:-}" ]; then
     write_speedtest_metrics "$target" "${DEVNAME:-}" "$result" "$speedtest_ans" "$link"
   fi
+  if [ -n "${ST_RAW_DIR:-}" ]; then
+    if [ "$result" = "$SUCCESS" ]; then
+      write_speedtest_raw "$target" "${DEVNAME:-}" "$speedtest_ans" "$link"
+    else
+      write_speedtest_raw_failure "$target" "${DEVNAME:-}" "${stat:-1}" "$link"
+    fi
+  fi
   if [ "$VERBOSE" = "yes" ]; then
     echo -e "$string"
   fi

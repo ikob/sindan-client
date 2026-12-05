@@ -114,8 +114,8 @@ readonly PROM_TEXTFILE_DIR=""
 # IP version: the result, the labels of the metrics, and the byte-count
 # windows of the download/upload when inonius_v3cli records them, i.e. the
 # ant fork with --window-bytes; a failed test leaves one document with
-# result.success false). Written by the interface-bound runs
-# (sindan_speedtest.sh, ST_EXTRA_DEVNAMES), for metrics_push_agent.py
+# result.success false). Written by every speedtest run (SINDAN's own,
+# sindan_speedtest.sh, ST_EXTRA_DEVNAMES), for metrics_push_agent.py
 # (PUSH_DOC_DIR) to ship. Files older than ST_RAW_KEEP_DAYS are removed.
 # Empty: disabled.
 readonly ST_RAW_DIR=""
