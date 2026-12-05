@@ -97,7 +97,18 @@
               "type": "count"
             }
           ],
-          "bucketAggs": [],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
           "timeField": "@timestamp"
         }
       ],
@@ -118,7 +129,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "0"
         },
         "overrides": []
       },
@@ -164,7 +176,18 @@
               "type": "count"
             }
           ],
-          "bucketAggs": [],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
           "timeField": "@timestamp"
         }
       ],
