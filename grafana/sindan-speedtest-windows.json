@@ -66,6 +66,19 @@
   "annotations": {
     "list": []
   },
+  "links": [
+    {
+      "title": "SINDAN speedtest (all hosts, latest, map)",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/sindan-speedtest/sindan-speedtest?var-host=${host}&var-interface=${interface}",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": []
+    }
+  ],
   "panels": [
     {
       "type": "stat",

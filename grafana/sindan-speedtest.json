@@ -16,7 +16,7 @@
     "to": "now"
   },
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "annotations": {
     "list": []
   },
@@ -1112,7 +1112,7 @@
     },
     {
       "type": "row",
-      "title": "History (one point per test)",
+      "title": "History (one point per test; raw speedtests, kept)",
       "collapsed": false,
       "panels": [],
       "id": 8,
@@ -1130,22 +1130,22 @@
     {
       "type": "timeseries",
       "title": "Throughput",
-      "description": "Gaps longer than 1.5 h = tests missing.",
+      "description": "Raw speedtests (sindan_speedtest_raw on SINDAN Raw, kept), as reported by inonius_v3cli. Gaps longer than 1.5 h = tests missing or failed (failed tests leave no raw document; see Latest attempt). Hosts without raw speedtests: row History from metrics below. Spread within each test: link SINDAN speedtest windows.",
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "grafana-opensearch-datasource",
-            "uid": "${ds}"
+            "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
           "alias": "{{term meta.labels.interface.keyword}} Download IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
               "type": "max",
-              "field": "values.sindan_speedtest_download_mbps.val"
+              "field": "result.download_mbps"
             }
           ],
           "bucketAggs": [
@@ -1189,16 +1189,16 @@
           "refId": "B",
           "datasource": {
             "type": "grafana-opensearch-datasource",
-            "uid": "${ds}"
+            "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
           "alias": "{{term meta.labels.interface.keyword}} Upload IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
               "type": "max",
-              "field": "values.sindan_speedtest_upload_mbps.val"
+              "field": "result.upload_mbps"
             }
           ],
           "bucketAggs": [
@@ -1267,7 +1267,7 @@
       "id": 9,
       "datasource": {
         "type": "grafana-opensearch-datasource",
-        "uid": "${ds}"
+        "uid": "${rawds}"
       },
       "gridPos": {
         "x": 0,
@@ -1279,22 +1279,22 @@
     {
       "type": "timeseries",
       "title": "Ping and jitter",
-      "description": "",
+      "description": "Raw speedtests (sindan_speedtest_raw, kept).",
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "grafana-opensearch-datasource",
-            "uid": "${ds}"
+            "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
           "alias": "{{term meta.labels.interface.keyword}} Ping IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
               "type": "max",
-              "field": "values.sindan_speedtest_ping_ms.val"
+              "field": "result.ping_ms"
             }
           ],
           "bucketAggs": [
@@ -1338,16 +1338,16 @@
           "refId": "B",
           "datasource": {
             "type": "grafana-opensearch-datasource",
-            "uid": "${ds}"
+            "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND meta.labels.interface.keyword:$interface",
           "alias": "{{term meta.labels.interface.keyword}} Jitter IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
               "id": "1",
               "type": "max",
-              "field": "values.sindan_speedtest_jitter_ms.val"
+              "field": "result.jitter_ms"
             }
           ],
           "bucketAggs": [
@@ -1416,7 +1416,7 @@
       "id": 10,
       "datasource": {
         "type": "grafana-opensearch-datasource",
-        "uid": "${ds}"
+        "uid": "${rawds}"
       },
       "gridPos": {
         "x": 0,
@@ -1768,6 +1768,318 @@
         "w": 24,
         "h": 9
       }
+    },
+    {
+      "type": "row",
+      "title": "History from metrics (7 days; also hosts without raw speedtests)",
+      "id": 16,
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Throughput (metrics, 7 days)",
+          "description": "From the node_exporter metrics (prometheus_* on Exporter Metrics, deleted after 7 days); also for hosts that do not write raw speedtests. Gaps longer than 1.5 h = tests missing.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "${ds}"
+              },
+              "queryType": "lucene",
+              "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+              "alias": "{{term meta.labels.interface.keyword}} Download IPv{{term meta.labels.ip_version.keyword}}",
+              "metrics": [
+                {
+                  "id": "1",
+                  "type": "max",
+                  "field": "values.sindan_speedtest_download_mbps.val"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "id": "2",
+                  "type": "terms",
+                  "field": "meta.labels.interface.keyword",
+                  "settings": {
+                    "size": "10",
+                    "order": "asc",
+                    "orderBy": "_term",
+                    "min_doc_count": "1",
+                    "missing": "-"
+                  }
+                },
+                {
+                  "id": "3",
+                  "type": "terms",
+                  "field": "meta.labels.ip_version.keyword",
+                  "settings": {
+                    "size": "10",
+                    "order": "asc",
+                    "orderBy": "_term",
+                    "min_doc_count": "1"
+                  }
+                },
+                {
+                  "id": "9",
+                  "type": "date_histogram",
+                  "field": "@timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0",
+                    "trimEdges": "0"
+                  }
+                }
+              ],
+              "timeField": "@timestamp"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "${ds}"
+              },
+              "queryType": "lucene",
+              "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+              "alias": "{{term meta.labels.interface.keyword}} Upload IPv{{term meta.labels.ip_version.keyword}}",
+              "metrics": [
+                {
+                  "id": "1",
+                  "type": "max",
+                  "field": "values.sindan_speedtest_upload_mbps.val"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "id": "2",
+                  "type": "terms",
+                  "field": "meta.labels.interface.keyword",
+                  "settings": {
+                    "size": "10",
+                    "order": "asc",
+                    "orderBy": "_term",
+                    "min_doc_count": "1",
+                    "missing": "-"
+                  }
+                },
+                {
+                  "id": "3",
+                  "type": "terms",
+                  "field": "meta.labels.ip_version.keyword",
+                  "settings": {
+                    "size": "10",
+                    "order": "asc",
+                    "orderBy": "_term",
+                    "min_doc_count": "1"
+                  }
+                },
+                {
+                  "id": "9",
+                  "type": "date_histogram",
+                  "field": "@timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0",
+                    "trimEdges": "0"
+                  }
+                }
+              ],
+              "timeField": "@timestamp"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Mbits",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "showPoints": "always",
+                "pointSize": 5,
+                "spanNulls": 5400000,
+                "fillOpacity": 0,
+                "axisLabel": "Mbps"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "id": 17,
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 55,
+            "w": 24,
+            "h": 8
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Ping and jitter (metrics, 7 days)",
+          "description": "From the node_exporter metrics (prometheus_* on Exporter Metrics, deleted after 7 days); also for hosts that do not write raw speedtests.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "${ds}"
+              },
+              "queryType": "lucene",
+              "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+              "alias": "{{term meta.labels.interface.keyword}} Ping IPv{{term meta.labels.ip_version.keyword}}",
+              "metrics": [
+                {
+                  "id": "1",
+                  "type": "max",
+                  "field": "values.sindan_speedtest_ping_ms.val"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "id": "2",
+                  "type": "terms",
+                  "field": "meta.labels.interface.keyword",
+                  "settings": {
+                    "size": "10",
+                    "order": "asc",
+                    "orderBy": "_term",
+                    "min_doc_count": "1",
+                    "missing": "-"
+                  }
+                },
+                {
+                  "id": "3",
+                  "type": "terms",
+                  "field": "meta.labels.ip_version.keyword",
+                  "settings": {
+                    "size": "10",
+                    "order": "asc",
+                    "orderBy": "_term",
+                    "min_doc_count": "1"
+                  }
+                },
+                {
+                  "id": "9",
+                  "type": "date_histogram",
+                  "field": "@timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0",
+                    "trimEdges": "0"
+                  }
+                }
+              ],
+              "timeField": "@timestamp"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "${ds}"
+              },
+              "queryType": "lucene",
+              "query": "meta.id.keyword:\"$host\" AND _exists_:values.sindan_speedtest_timestamp_seconds AND (values.sindan_speedtest_timestamp_seconds.rate:>0 OR (*:* NOT _exists_:values.sindan_speedtest_timestamp_seconds.rate)) AND meta.labels.endpoint.keyword:$endpoint AND (meta.labels.interface.keyword:$interface OR (*:* NOT _exists_:meta.labels.interface))",
+              "alias": "{{term meta.labels.interface.keyword}} Jitter IPv{{term meta.labels.ip_version.keyword}}",
+              "metrics": [
+                {
+                  "id": "1",
+                  "type": "max",
+                  "field": "values.sindan_speedtest_jitter_ms.val"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "id": "2",
+                  "type": "terms",
+                  "field": "meta.labels.interface.keyword",
+                  "settings": {
+                    "size": "10",
+                    "order": "asc",
+                    "orderBy": "_term",
+                    "min_doc_count": "1",
+                    "missing": "-"
+                  }
+                },
+                {
+                  "id": "3",
+                  "type": "terms",
+                  "field": "meta.labels.ip_version.keyword",
+                  "settings": {
+                    "size": "10",
+                    "order": "asc",
+                    "orderBy": "_term",
+                    "min_doc_count": "1"
+                  }
+                },
+                {
+                  "id": "9",
+                  "type": "date_histogram",
+                  "field": "@timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0",
+                    "trimEdges": "0"
+                  }
+                }
+              ],
+              "timeField": "@timestamp"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "showPoints": "always",
+                "pointSize": 5,
+                "spanNulls": 5400000,
+                "fillOpacity": 0,
+                "axisLabel": "ms"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "id": 18,
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${ds}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 63,
+            "w": 24,
+            "h": 8
+          }
+        }
+      ]
     }
   ],
   "templating": {
@@ -1778,6 +2090,15 @@
         "type": "datasource",
         "query": "grafana-opensearch-datasource",
         "regex": "/Exporter Metrics/",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "rawds",
+        "label": "Raw data source",
+        "type": "datasource",
+        "query": "grafana-opensearch-datasource",
+        "regex": "/SINDAN Raw/",
         "current": {},
         "hide": 0
       },
@@ -1836,5 +2157,19 @@
         "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"meta.id.keyword:\\\"$host\\\" AND _exists_:values.sindan_speedtest_success\", \"size\": 500}"
       }
     ]
-  }
+  },
+  "links": [
+    {
+      "title": "SINDAN speedtest windows (spread per test)",
+      "type": "link",
+      "icon": "dashboard",
+      "tooltip": "Per-window statistics of the raw speedtests, same host",
+      "url": "/d/sindan-speedtest-windows/sindan-speedtest-windows?var-host=${host}&${interface:queryparam}",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": []
+    }
+  ]
 }
