@@ -121,8 +121,10 @@ readonly PROM_TEXTFILE_DIR=""
 readonly ST_RAW_DIR=""
 readonly ST_RAW_KEEP_DAYS=7
 # size of the byte-count windows (bytes over all streams; inonius_v3cli
-# --window-bytes, the ant fork only). 1 MiB: about 7 windows per second at
-# 60 Mbit/s (Wi-Fi), ~1000 at 8 Gbit/s. Empty: the client's own default.
+# --window-bytes, the ant fork only): a default and/or <interface>=<bytes>
+# pairs, e.g. "1048576 enp129s0f0np0=10485760". A window should last a few
+# ms: 1 MiB is ~9 ms at 1 Gbit/s, ~200 ms at 40 Mbit/s, but 1 ms at 8 Gbit/s
+# (take 10 MiB there). Empty: the client's own default.
 readonly ST_WINDOW_BYTES=1048576
 
 # upload urls

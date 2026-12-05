@@ -711,7 +711,7 @@
     {
       "type": "row",
       "id": 8,
-      "title": "Throughput per test: spread of the 10 MiB windows",
+      "title": "Throughput per test: spread in 100 ms bins",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -917,7 +917,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "description": "One point per test ($host, $interface). The download is split into windows of window_bytes over all streams, counted as received; the windows of the first stats.download.grace_s seconds (TCP ramp-up) are dropped and each remaining window gives one rate. Band: p10 to p90 of those rates; median; max. steady: their bytes over their time. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
+      "description": "One point per test ($host, $interface). The download in 100 ms time bins after the first 1.5 s (TCP ramp-up), from the byte-count windows (bytes as received, all streams). Band: p10 to p90 of the bins; median; max. steady: the bytes of the bins over their time. reported: inonius_v3cli's own result (all bytes over the whole test, ramp-up included). Computed by the archive's ingest pipeline sindan_speedtest_raw_stats. Long ranges average several tests per point.",
       "fieldConfig": {
         "defaults": {
           "unit": "Mbits",
@@ -1892,7 +1892,7 @@
         "type": "grafana-opensearch-datasource",
         "uid": "${rawds}"
       },
-      "description": "Newest first. Rates in Mbit/s. DL: windows after the grace period (n). UL: the per-POST record in 100 ms bins (bins), empty for clients older than v3cli ant.3. A failed attempt: OK false, exit = inonius_v3cli's exit status.",
+      "description": "Newest first. Rates in Mbit/s. DL and UL in 100 ms bins after the grace period (bins); UL from the per-POST record, empty for clients older than v3cli ant.3. A failed attempt: OK false, exit = inonius_v3cli's exit status.",
       "targets": [
         {
           "refId": "A",
@@ -1989,7 +1989,7 @@
               "stats.download.median": "DL median",
               "stats.download.p90": "DL p90",
               "stats.download.max": "DL max",
-              "stats.download.n": "DL n",
+              "stats.download.n": "DL bins",
               "result.upload_mbps": "UL reported",
               "stats.upload_posts.steady_mbps": "UL steady",
               "stats.upload_posts.p10": "UL p10",

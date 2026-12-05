@@ -157,20 +157,37 @@ if ! declare -F with_wlan_lock > /dev/null; then
   }
 fi
 
+# Size of the byte-count windows for an interface, from ST_WINDOW_BYTES
+# (default "1048576"): a default and/or <interface>=<bytes> pairs separated by
+# spaces, e.g. "1048576 enp129s0f0np0=10485760". Prints nothing when unset
+# for that interface (the client's own default).
+# speedtest_window_bytes [<devname>]
+function speedtest_window_bytes() {
+  local dev=${1:-${DEVNAME:-}} w def="" val=""
+  for w in ${ST_WINDOW_BYTES-1048576}; do
+    case "$w" in
+      *=*) [ -n "$dev" ] && [ "${w%%=*}" = "$dev" ] && val=${w#*=} ;;
+      *) def=$w ;;
+    esac
+  done
+  printf '%s' "${val:-$def}"
+}
+
 # Do iNonius speedtest to the target URL using inonius_v3cli, bound to the
 # given interface when one is given (default: the routing table decides).
-# The byte-count windows are ST_WINDOW_BYTES long (default 1 MiB) when the
-# client records them (the ant fork has --window-bytes; others run without).
+# The byte-count windows are speedtest_window_bytes long when the client
+# records them (the ant fork has --window-bytes; others run without).
 # do_speedtest <target_url> [<devname>]
 function do_speedtest() {
   if [ $# -lt 1 ] || [ $# -gt 2 ]; then
     echo "ERROR: do_speedtest <target_url> [<devname>]." 1>&2
     return 1
   fi
-  local wb=()
-  if [ -n "${ST_WINDOW_BYTES-1048576}" ] &&
+  local wb=() n
+  n=$(speedtest_window_bytes "${2:-}")
+  if [[ $n =~ ^[0-9]+$ ]] &&
      ./bin/inonius_v3cli --help 2>&1 | grep -q -e '--window-bytes'; then
-    wb=(--window-bytes "${ST_WINDOW_BYTES-1048576}")
+    wb=(--window-bytes "$n")
   fi
   if [ -n "${2:-}" ]; then
     ./bin/inonius_v3cli -e "$1" -i "$2" ${wb[@]+"${wb[@]}"} --json

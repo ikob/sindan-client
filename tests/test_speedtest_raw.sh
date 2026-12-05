@@ -103,6 +103,18 @@ test_window_bytes_default_1MiB_with_the_fork() {
   assert_eq "-e https://x/ --json" "$(cd "$T/st" && do_speedtest https://x/)" "empty: client default"
 }
 
+test_window_bytes_per_interface() {
+  load_funcs funcb func6
+  fake_v3cli "  --window-bytes int   window"
+  ST_WINDOW_BYTES="1048576 hg0=10485760"
+  assert_eq "-e https://x/ -i hg0 --window-bytes 10485760 --json" "$(cd "$T/st" && do_speedtest https://x/ hg0)" "override"
+  assert_eq "-e https://x/ -i eth1 --window-bytes 1048576 --json" "$(cd "$T/st" && do_speedtest https://x/ eth1)" "default"
+  DEVNAME=hg0
+  assert_eq "-e https://x/ --window-bytes 10485760 --json" "$(cd "$T/st" && do_speedtest https://x/)" "unbound: DEVNAME"
+  ST_WINDOW_BYTES="hg0=10485760"; DEVNAME=eth1
+  assert_eq "-e https://x/ --json" "$(cd "$T/st" && do_speedtest https://x/)" "no default"
+}
+
 test_no_window_bytes_for_a_client_without_it() {
   load_funcs funcb func6
   fake_v3cli "  -e string  endpoint"
