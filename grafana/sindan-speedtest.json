@@ -19,7 +19,7 @@
     "from": "now-7d",
     "to": "now"
   },
-  "description": "All hosts: SINDAN iNonius speedtests from the raw documents (sindan_speedtest_raw, kept). One host and interface: SINDAN speedtest detail. The map's site coordinates come from the host metrics (site.prom).",
+  "description": "All hosts: SINDAN iNonius speedtests from the raw documents (sindan_speedtest_raw, kept). One host and link: SINDAN speedtest detail. The map's site coordinates come from the host metrics (site.prom).",
   "templating": {
     "list": [
       {
@@ -42,22 +42,23 @@
         "description": "Exporter Metrics (prometheus_*): only the map's site coordinates (site.prom)."
       },
       {
-        "name": "interface",
-        "label": "Interface",
+        "name": "link",
+        "label": "Link",
         "type": "query",
         "datasource": {
           "type": "grafana-opensearch-datasource",
           "uid": "${rawds}"
         },
         "hide": 0,
-        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
-        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.interface.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
+        "query": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
         "refresh": 2,
         "sort": 1,
         "multi": true,
         "includeAll": true,
         "current": {},
-        "allValue": "*"
+        "allValue": "*",
+        "description": "Wi-Fi, or the Ethernet bit rate of the link (stats.link_label); the interface name for documents without a link snapshot"
       }
     ]
   },
@@ -66,7 +67,7 @@
       "title": "SINDAN speedtest detail",
       "type": "link",
       "icon": "dashboard",
-      "tooltip": "One host and interface",
+      "tooltip": "One host and link",
       "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail",
       "keepTime": true,
       "includeVars": false,
@@ -105,7 +106,7 @@
       },
       "timeFrom": "24h",
       "hideTimeOverride": false,
-      "description": "The newest raw speedtest of each host, interface and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate and spread (p10 to p90 of 100 ms bins).",
+      "description": "The newest raw speedtest of each host, link and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate and spread (p10 to p90 of 100 ms bins).",
       "targets": [
         {
           "refId": "A",
@@ -114,7 +115,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link",
           "alias": "",
           "format": "table",
           "luceneQueryType": "Metric",
@@ -140,7 +141,7 @@
             "include": {
               "names": [
                 "meta.id",
-                "meta.labels.interface",
+                "stats.link_label",
                 "meta.labels.ip_version",
                 "@timestamp",
                 "result.success",
@@ -159,7 +160,7 @@
                 "operation": "groupby",
                 "aggregations": []
               },
-              "meta.labels.interface": {
+              "stats.link_label": {
                 "operation": "groupby",
                 "aggregations": []
               },
@@ -205,13 +206,23 @@
           "options": {
             "renameByName": {
               "meta.id": "Host",
-              "meta.labels.interface": "Interface",
               "meta.labels.ip_version": "IP",
               "@timestamp (first)": "Latest",
               "result.success (first)": "OK",
               "result.download_mbps (first)": "Download",
               "result.upload_mbps (first)": "Upload",
-              "result.ping_ms (first)": "Ping (ms)"
+              "result.ping_ms (first)": "Ping (ms)",
+              "stats.link_label": "Link"
+            },
+            "indexByName": {
+              "meta.id": 0,
+              "stats.link_label": 1,
+              "meta.labels.ip_version": 2,
+              "@timestamp (first)": 3,
+              "result.download_mbps (first)": 4,
+              "result.upload_mbps (first)": 5,
+              "result.ping_ms (first)": 6,
+              "result.success (first)": 7
             }
           }
         },
@@ -245,7 +256,7 @@
                 "value": [
                   {
                     "title": "Detail of ${__data.fields.Host}",
-                    "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__data.fields.Host}&var-interface=${__data.fields.Interface}&${__url_time_range}"
+                    "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__data.fields.Host}&var-link=${__data.fields.Link}&${__url_time_range}"
                   }
                 ]
               }
@@ -774,7 +785,7 @@
     {
       "type": "row",
       "id": 8,
-      "title": "All hosts, one point per test ($interface)",
+      "title": "All hosts, one point per test ($link)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -799,7 +810,7 @@
         "uid": "${rawds}"
       },
       "interval": "10m",
-      "description": "Download as reported by iNonius (inonius_v3cli), per test of each host and interface.",
+      "description": "Download as reported by iNonius (inonius_v3cli), per test of each host and link (Wi-Fi or the Ethernet bit rate).",
       "targets": [
         {
           "refId": "A",
@@ -808,8 +819,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface AND result.success:true",
-          "alias": "{{term meta.id.keyword}} {{term meta.labels.interface.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link AND result.success:true",
+          "alias": "{{term meta.id.keyword}} {{term stats.link_label}}",
           "metrics": [
             {
               "id": "1",
@@ -832,7 +843,7 @@
             {
               "id": "3",
               "type": "terms",
-              "field": "meta.labels.interface.keyword",
+              "field": "stats.link_label",
               "settings": {
                 "size": "10",
                 "order": "asc",
@@ -870,7 +881,7 @@
           "links": [
             {
               "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
-              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-interface=${__field.labels[\"meta.labels.interface.keyword\"]}&${__url_time_range}"
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
             }
           ]
         },
@@ -902,7 +913,7 @@
         "uid": "${rawds}"
       },
       "interval": "10m",
-      "description": "Upload as reported by iNonius (inonius_v3cli), per test of each host and interface.",
+      "description": "Upload as reported by iNonius (inonius_v3cli), per test of each host and link (Wi-Fi or the Ethernet bit rate).",
       "targets": [
         {
           "refId": "A",
@@ -911,8 +922,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface AND result.success:true",
-          "alias": "{{term meta.id.keyword}} {{term meta.labels.interface.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link AND result.success:true",
+          "alias": "{{term meta.id.keyword}} {{term stats.link_label}}",
           "metrics": [
             {
               "id": "1",
@@ -935,7 +946,7 @@
             {
               "id": "3",
               "type": "terms",
-              "field": "meta.labels.interface.keyword",
+              "field": "stats.link_label",
               "settings": {
                 "size": "10",
                 "order": "asc",
@@ -973,7 +984,7 @@
           "links": [
             {
               "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
-              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-interface=${__field.labels[\"meta.labels.interface.keyword\"]}&${__url_time_range}"
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
             }
           ]
         },
@@ -1005,7 +1016,7 @@
         "uid": "${rawds}"
       },
       "interval": "10m",
-      "description": "Ping as reported by inonius_v3cli, per host and interface.",
+      "description": "Ping as reported by inonius_v3cli, per host and link.",
       "targets": [
         {
           "refId": "A",
@@ -1014,8 +1025,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface AND result.success:true",
-          "alias": "{{term meta.id.keyword}} {{term meta.labels.interface.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link AND result.success:true",
+          "alias": "{{term meta.id.keyword}} {{term stats.link_label}}",
           "metrics": [
             {
               "id": "1",
@@ -1038,7 +1049,7 @@
             {
               "id": "3",
               "type": "terms",
-              "field": "meta.labels.interface.keyword",
+              "field": "stats.link_label",
               "settings": {
                 "size": "10",
                 "order": "asc",
@@ -1076,7 +1087,7 @@
           "links": [
             {
               "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
-              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-interface=${__field.labels[\"meta.labels.interface.keyword\"]}&${__url_time_range}"
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
             }
           ]
         },
@@ -1117,8 +1128,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.labels.interface.keyword:$interface AND result.success:false",
-          "alias": "{{term meta.id.keyword}} {{term meta.labels.interface.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link AND result.success:false",
+          "alias": "{{term meta.id.keyword}} {{term stats.link_label}}",
           "metrics": [
             {
               "id": "1",
@@ -1140,7 +1151,7 @@
             {
               "id": "3",
               "type": "terms",
-              "field": "meta.labels.interface.keyword",
+              "field": "stats.link_label",
               "settings": {
                 "size": "10",
                 "order": "asc",
@@ -1179,7 +1190,7 @@
           "links": [
             {
               "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
-              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-interface=${__field.labels[\"meta.labels.interface.keyword\"]}&${__url_time_range}"
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
             }
           ]
         },
