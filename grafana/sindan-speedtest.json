@@ -106,7 +106,7 @@
       },
       "timeFrom": "24h",
       "hideTimeOverride": false,
-      "description": "The newest raw speedtest of each host, link and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate and spread (p10 to p90 of 100 ms bins).",
+      "description": "The newest raw speedtest of each host, link, interface and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate and spread (p10 to p90 of 100 ms bins).",
       "targets": [
         {
           "refId": "A",
@@ -142,6 +142,7 @@
               "names": [
                 "meta.id",
                 "stats.link_label",
+                "meta.labels.interface",
                 "meta.labels.ip_version",
                 "@timestamp",
                 "result.success",
@@ -161,6 +162,10 @@
                 "aggregations": []
               },
               "stats.link_label": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "meta.labels.interface": {
                 "operation": "groupby",
                 "aggregations": []
               },
@@ -212,17 +217,19 @@
               "result.download_mbps (first)": "Download",
               "result.upload_mbps (first)": "Upload",
               "result.ping_ms (first)": "Ping (ms)",
-              "stats.link_label": "Link"
+              "stats.link_label": "Link",
+              "meta.labels.interface": "Interface"
             },
             "indexByName": {
               "meta.id": 0,
               "stats.link_label": 1,
-              "meta.labels.ip_version": 2,
-              "@timestamp (first)": 3,
-              "result.download_mbps (first)": 4,
-              "result.upload_mbps (first)": 5,
-              "result.ping_ms (first)": 6,
-              "result.success (first)": 7
+              "meta.labels.interface": 2,
+              "meta.labels.ip_version": 3,
+              "@timestamp (first)": 4,
+              "result.download_mbps (first)": 5,
+              "result.upload_mbps (first)": 6,
+              "result.ping_ms (first)": 7,
+              "result.success (first)": 8
             }
           }
         },
