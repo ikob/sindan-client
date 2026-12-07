@@ -229,6 +229,16 @@
           "options": {
             "sort": [
               {
+                "field": "Link"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
                 "field": "Host"
               }
             ]
