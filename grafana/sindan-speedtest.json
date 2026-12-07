@@ -97,8 +97,8 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 20,
-        "h": 8
+        "w": 24,
+        "h": 10
       },
       "datasource": {
         "type": "grafana-opensearch-datasource",
@@ -106,7 +106,7 @@
       },
       "timeFrom": "24h",
       "hideTimeOverride": false,
-      "description": "The newest raw speedtest of each host, link, interface and IP version in the last 24 h (a failed attempt: a row without IP, OK false). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate and spread (p10 to p90 of 100 ms bins).",
+      "description": "The newest raw speedtest of each host, link, interface and IP version in the last 24 h (a failed attempt: a row without IP and values; see Failed attempts below). Values as reported by iNonius (Mbit/s, ms). Click a host for its detail: estimate and spread (p10 to p90 of 100 ms bins).",
       "targets": [
         {
           "refId": "A",
@@ -145,7 +145,6 @@
                 "meta.labels.interface",
                 "meta.labels.ip_version",
                 "@timestamp",
-                "result.success",
                 "result.download_mbps",
                 "result.upload_mbps",
                 "result.ping_ms"
@@ -179,12 +178,6 @@
                   "first"
                 ]
               },
-              "result.success": {
-                "operation": "aggregate",
-                "aggregations": [
-                  "first"
-                ]
-              },
               "result.download_mbps": {
                 "operation": "aggregate",
                 "aggregations": [
@@ -213,7 +206,6 @@
               "meta.id": "Host",
               "meta.labels.ip_version": "IP",
               "@timestamp (first)": "Latest",
-              "result.success (first)": "OK",
               "result.download_mbps (first)": "Download",
               "result.upload_mbps (first)": "Upload",
               "result.ping_ms (first)": "Ping (ms)",
@@ -228,8 +220,7 @@
               "@timestamp (first)": 4,
               "result.download_mbps (first)": 5,
               "result.upload_mbps (first)": 6,
-              "result.ping_ms (first)": 7,
-              "result.success (first)": 8
+              "result.ping_ms (first)": 7
             }
           }
         },
@@ -280,40 +271,6 @@
                 "value": "dateTimeFromNow"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "OK"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "true": {
-                        "text": "ok",
-                        "color": "green",
-                        "index": 0
-                      },
-                      "false": {
-                        "text": "failed",
-                        "color": "red",
-                        "index": 1
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              }
-            ]
           }
         ]
       },
@@ -326,93 +283,13 @@
       }
     },
     {
-      "type": "stat",
-      "title": "Statistics errors",
-      "gridPos": {
-        "x": 20,
-        "y": 1,
-        "w": 4,
-        "h": 8
-      },
-      "datasource": {
-        "type": "grafana-opensearch-datasource",
-        "uid": "${rawds}"
-      },
-      "description": "Raw speedtests in the time range that the ingest pipeline could not compute statistics for (field stats_error), all hosts.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND _exists_:stats_error",
-          "alias": "",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "count"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "sum"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none"
-      },
-      "id": 21
-    },
-    {
       "type": "row",
       "id": 15,
       "title": "Map",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 11,
         "w": 24,
         "h": 1
       },
@@ -429,7 +306,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 12,
         "w": 24,
         "h": 13
       },
@@ -796,7 +673,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 25,
         "w": 24,
         "h": 1
       },
@@ -808,7 +685,7 @@
       "title": "Download",
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -911,7 +788,7 @@
       "title": "Upload",
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -1014,7 +891,7 @@
       "title": "Ping",
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 34,
         "w": 12,
         "h": 8
       },
@@ -1117,7 +994,7 @@
       "title": "Failed attempts",
       "gridPos": {
         "x": 12,
-        "y": 32,
+        "y": 34,
         "w": 12,
         "h": 8
       },
