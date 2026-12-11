@@ -378,7 +378,8 @@ if is_usable_v4addr_type "$v4addr_type" ||
     count=0
     for target in $(echo "$ST_SRVS" | sed 's/,/ /g'); do
 
-      # Do speedtest
+      # Do speedtest (endpoints limited to other interfaces: skipped)
+      speedtest_dev_allowed "$target" "${DEVNAME:-}" || continue
       cmdset_speedtest "$layer" Dualstack speedtssrv "$target" "$count"
 
       count=$(( count + 1 ))
@@ -387,6 +388,7 @@ if is_usable_v4addr_type "$v4addr_type" ||
     # The same endpoints bound to additional interfaces (metrics only)
     for dev in $(echo "${ST_EXTRA_DEVNAMES:-}" | sed 's/,/ /g'); do
       for target in $(echo "$ST_SRVS" | sed 's/,/ /g'); do
+        speedtest_dev_allowed "$target" "$dev" || continue
         cmdset_speedtest_dev "$target" "$dev"
       done
     done

@@ -136,6 +136,10 @@ readonly ST_SRV_ARGS=""
 # "https://api.inonius.net/=inonius https://st.example:8443/=internal".
 # Empty: no label.
 readonly ST_SRV_TARGETS=""
+# interfaces an endpoint of ST_SRVS is measured over: <url>=<dev>[,<dev>...]
+# pairs separated by spaces, e.g. "https://st.example:8443/=enp65s0f0".
+# An endpoint without a pair: every interface (DEVNAME, ST_EXTRA_DEVNAMES).
+readonly ST_SRV_DEVNAMES=""
 
 # upload urls
 readonly URL_CAMPAIGN="http://fluentd.sindan-net.com:8888/sindan.log_campaign"

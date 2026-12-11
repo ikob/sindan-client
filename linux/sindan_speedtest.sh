@@ -46,6 +46,7 @@ speedtest_due || exit 0
 
 for dev in $DEVNAME $(echo "${ST_EXTRA_DEVNAMES:-}" | sed 's/,/ /g'); do
   for target in $(echo "$ST_SRVS" | sed 's/,/ /g'); do
+    speedtest_dev_allowed "$target" "$dev" || continue
     cmdset_speedtest_dev "$target" "$dev"
   done
 done

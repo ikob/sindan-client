@@ -167,4 +167,18 @@ test_target_label_from_the_endpoint_name() {
   assert_eq "false" "$(jq '.meta.labels | has("target")' "$ST_RAW_DIR"/1796423100-eth1-ipv4.json)" "unnamed: no label"
 }
 
+test_endpoint_limited_to_some_interfaces() {
+  load_funcs funcb func6
+  ST_SRV_DEVNAMES="https://st:8443/=eth1,eth2"
+  speedtest_dev_allowed https://st:8443/ eth1 && r=yes || r=no
+  assert_eq yes "$r" "listed"
+  speedtest_dev_allowed https://st:8443/ hg0 && r=yes || r=no
+  assert_eq no "$r" "not listed"
+  speedtest_dev_allowed https://api.example/ hg0 && r=yes || r=no
+  assert_eq yes "$r" "endpoint without a pair"
+  unset ST_SRV_DEVNAMES
+  speedtest_dev_allowed https://st:8443/ hg0 && r=yes || r=no
+  assert_eq yes "$r" "unset"
+}
+
 run_tests

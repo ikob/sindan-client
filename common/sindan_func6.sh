@@ -198,6 +198,24 @@ function speedtest_target() {
   done
 }
 
+# Whether an endpoint is measured over an interface, from ST_SRV_DEVNAMES:
+# <url>=<dev>[,<dev>...] pairs separated by spaces, e.g.
+# "https://st.example:8443/=enp65s0f0" (that endpoint over enp65s0f0 only).
+# An endpoint without a pair is measured over every interface.
+# speedtest_dev_allowed <url> <devname>
+function speedtest_dev_allowed() {
+  local e d
+  for e in ${ST_SRV_DEVNAMES-}; do
+    if [ "${e%=*}" = "$1" ]; then
+      for d in $(echo "${e##*=}" | sed 's/,/ /g'); do
+        [ "$d" = "$2" ] && return 0
+      done
+      return 1
+    fi
+  done
+  return 0
+}
+
 # Do iNonius speedtest to the target URL using inonius_v3cli, bound to the
 # given interface when one is given (default: the routing table decides),
 # with the endpoint's extra arguments from ST_SRV_ARGS.
