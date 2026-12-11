@@ -135,23 +135,103 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest .*100 ms p[19]0$"
+              "id": "byName",
+              "options": "speedtest 100 ms p10"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
               {
                 "id": "custom.lineStyle",
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    4,
+                    8,
                     4
                   ]
                 }
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
               }
             ]
           }
@@ -308,23 +388,103 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest .*100 ms p[19]0$"
+              "id": "byName",
+              "options": "speedtest 100 ms p10"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
               {
                 "id": "custom.lineStyle",
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    4,
+                    8,
                     4
                   ]
                 }
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
               }
             ]
           }
@@ -807,7 +967,7 @@
       "id": 2,
       "type": "timeseries",
       "title": "Toward ps-$site ($link: speedtest download, perfSONAR received)",
-      "description": "speedtest: result.download_mbps of the SINDAN raw tests (the host before its 100G went into a pod, then the pod). perfSONAR: throughput tests whose destination is this node, per source.",
+      "description": "speedtest, as in SINDAN speedtest detail: the band is p10-p90 of the 100 ms bins of each test, estimate its steady rate, reported the value iNonius gives (the host before its 100G went into a pod, then the pod). perfSONAR: throughput tests whose destination is this node, per source.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
@@ -851,23 +1011,103 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest .*100 ms p[19]0$"
+              "id": "byName",
+              "options": "speedtest 100 ms p10"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
               {
                 "id": "custom.lineStyle",
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    4,
+                    8,
                     4
                   ]
                 }
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
               }
             ]
           }
@@ -897,51 +1137,7 @@
           },
           "queryType": "lucene",
           "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest download IPv{{term meta.labels.ip_version.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "result.download_mbps",
-              "settings": {
-                "script": "_value * 1000000"
-              }
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "10"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest download 100 ms p10",
+          "alias": "speedtest 100 ms p10",
           "metrics": [
             {
               "id": "1",
@@ -967,19 +1163,85 @@
           "timeField": "@timestamp"
         },
         {
-          "refId": "D",
+          "refId": "C",
           "datasource": {
             "type": "grafana-opensearch-datasource",
             "uid": "${rawds}"
           },
           "queryType": "lucene",
           "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest download 100 ms p90",
+          "alias": "speedtest 100 ms p90",
           "metrics": [
             {
               "id": "1",
               "type": "avg",
               "field": "stats.download.p90",
+              "settings": {
+                "script": "_value * 1000000"
+              }
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "alias": "speedtest estimate",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "stats.download.steady_mbps",
+              "settings": {
+                "script": "_value * 1000000"
+              }
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "alias": "speedtest reported (iNonius)",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.download_mbps",
               "settings": {
                 "script": "_value * 1000000"
               }
@@ -1046,7 +1308,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "From ps-$site ($link: speedtest upload, perfSONAR sent)",
-      "description": "speedtest: result.upload_mbps. perfSONAR: throughput tests whose source is this node, per destination.",
+      "description": "speedtest, as in SINDAN speedtest detail (band p10-p90 of the 100 ms bins, estimate, reported). perfSONAR: throughput tests whose source is this node, per destination.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
@@ -1090,23 +1352,103 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest .*100 ms p[19]0$"
+              "id": "byName",
+              "options": "speedtest 100 ms p10"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
               {
                 "id": "custom.lineStyle",
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    4,
+                    8,
                     4
                   ]
                 }
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
               }
             ]
           }
@@ -1136,51 +1478,7 @@
           },
           "queryType": "lucene",
           "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest upload IPv{{term meta.labels.ip_version.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "result.upload_mbps",
-              "settings": {
-                "script": "_value * 1000000"
-              }
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "10"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest upload 100 ms p10",
+          "alias": "speedtest 100 ms p10",
           "metrics": [
             {
               "id": "1",
@@ -1206,19 +1504,85 @@
           "timeField": "@timestamp"
         },
         {
-          "refId": "D",
+          "refId": "C",
           "datasource": {
             "type": "grafana-opensearch-datasource",
             "uid": "${rawds}"
           },
           "queryType": "lucene",
           "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest upload 100 ms p90",
+          "alias": "speedtest 100 ms p90",
           "metrics": [
             {
               "id": "1",
               "type": "avg",
               "field": "stats.upload_posts.p90",
+              "settings": {
+                "script": "_value * 1000000"
+              }
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "alias": "speedtest estimate",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "stats.upload_posts.steady_mbps",
+              "settings": {
+                "script": "_value * 1000000"
+              }
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "alias": "speedtest reported (iNonius)",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.upload_mbps",
               "settings": {
                 "script": "_value * 1000000"
               }
@@ -1342,23 +1706,103 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest .*100 ms p[19]0$"
+              "id": "byName",
+              "options": "speedtest 100 ms p10"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
               {
                 "id": "custom.lineStyle",
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    4,
+                    8,
                     4
                   ]
                 }
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
               }
             ]
           }
@@ -1569,23 +2013,103 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest .*100 ms p[19]0$"
+              "id": "byName",
+              "options": "speedtest 100 ms p10"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
               {
                 "id": "custom.lineStyle",
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    4,
+                    8,
                     4
                   ]
                 }
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
               }
             ]
           }
@@ -1739,23 +2263,103 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest .*100 ms p[19]0$"
+              "id": "byName",
+              "options": "speedtest 100 ms p10"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
               {
                 "id": "custom.lineStyle",
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    4,
+                    8,
                     4
                   ]
                 }
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
               }
             ]
           }
@@ -1871,23 +2475,103 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest .*100 ms p[19]0$"
+              "id": "byName",
+              "options": "speedtest 100 ms p10"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
               {
                 "id": "custom.lineStyle",
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    4,
+                    8,
                     4
                   ]
                 }
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
               }
             ]
           }
