@@ -123,8 +123,8 @@
           "uid": "${rawds}"
         },
         "description": "The host's links (stats.link_label): 100G, 1G, Wi-Fi. Several at once to compare them.",
-        "query": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
-        "definition": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
+        "query": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host2\\\"\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host2\\\"\", \"size\": 500}",
         "refresh": 2,
         "sort": 1,
         "multi": true,
