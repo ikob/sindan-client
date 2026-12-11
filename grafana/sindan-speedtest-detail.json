@@ -49,6 +49,29 @@
         "current": {}
       },
       {
+        "name": "target",
+        "label": "Target",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${rawds}"
+        },
+        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"stats.target\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 50}",
+        "definition": "",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "selected": true,
+          "text": "inonius",
+          "value": "inonius"
+        },
+        "description": "Speedtest endpoint (stats.target): inonius = iNonius, internal = the ANT server on anita (inside RIKEN)",
+        "allValue": null
+      },
+      {
         "name": "link",
         "label": "Link",
         "type": "query",
@@ -57,8 +80,8 @@
           "uid": "${rawds}"
         },
         "hide": 0,
-        "query": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
-        "definition": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
+        "query": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND stats.target:\\\"$target\\\" AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
         "refresh": 2,
         "sort": 1,
         "multi": false,
@@ -75,8 +98,8 @@
           "uid": "${rawds}"
         },
         "hide": 0,
-        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.endpoint.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
-        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.endpoint.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
+        "query": "{\"find\": \"terms\", \"field\": \"meta.labels.endpoint.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw AND stats.target:\\\"$target\\\" AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"meta.labels.endpoint.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
         "refresh": 2,
         "sort": 1,
         "multi": true,
@@ -126,7 +149,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "{{term stats.link_label}} IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
@@ -225,7 +248,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "{{term stats.link_label}} IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
@@ -324,7 +347,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "{{term stats.link_label}} IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
@@ -423,7 +446,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "{{term stats.link_label}} IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
@@ -522,7 +545,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "{{term stats.link_label}}",
           "metrics": [
             {
@@ -609,7 +632,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\"",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\"",
           "alias": "{{term stats.link_label}}",
           "metrics": [
             {
@@ -744,7 +767,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "100 ms p10",
           "metrics": [
             {
@@ -774,7 +797,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "100 ms p90",
           "metrics": [
             {
@@ -804,7 +827,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "estimate",
           "metrics": [
             {
@@ -834,7 +857,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "reported (iNonius)",
           "metrics": [
             {
@@ -1014,7 +1037,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "100 ms p10",
           "metrics": [
             {
@@ -1044,7 +1067,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "100 ms p90",
           "metrics": [
             {
@@ -1074,7 +1097,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "estimate",
           "metrics": [
             {
@@ -1104,7 +1127,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND result.success:true",
           "alias": "reported (iNonius)",
           "metrics": [
             {
@@ -1263,13 +1286,281 @@
       "id": 19
     },
     {
+      "type": "timeseries",
+      "title": "Download: inonius vs internal ($host, $link)",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "${rawds}"
+      },
+      "interval": "10m",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:inonius AND meta.id.keyword:\"$host\" AND stats.link_label:\"$link\" AND result.success:true",
+          "alias": "inonius estimate",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "stats.download.steady_mbps"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:internal AND meta.id.keyword:\"$host\" AND stats.link_label:\"$link\" AND result.success:true",
+          "alias": "internal estimate",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "stats.download.steady_mbps"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:inonius AND meta.id.keyword:\"$host\" AND stats.link_label:\"$link\" AND result.success:true",
+          "alias": "inonius 100 ms p10",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "stats.download.p10"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:internal AND meta.id.keyword:\"$host\" AND stats.link_label:\"$link\" AND result.success:true",
+          "alias": "internal 100 ms p10",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "stats.download.p10"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "description": "The same host and link against iNonius and against the ANT internal server on anita (inside RIKEN, no Internet): estimate (bytes over the 100 ms bins after the first 1.5 s) and the p10 of the bins. The same spread on both points at the access link, not at the Internet path.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "always",
+            "fillOpacity": 0,
+            "spanNulls": 7200000,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "inonius estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "internal estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "inonius 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "internal 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "min"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 40
+    },
+    {
       "type": "row",
       "id": 11,
       "title": "Ping, jitter, link",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 33,
         "w": 24,
         "h": 1
       },
@@ -1287,7 +1578,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\"",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\"",
           "alias": "{{term stats.link_label}} Ping IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
@@ -1340,7 +1631,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\"",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\"",
           "alias": "{{term stats.link_label}} Jitter IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
@@ -1419,7 +1710,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 34,
         "w": 24,
         "h": 8
       }
@@ -1436,7 +1727,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND _exists_:link.signal_dbm",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND _exists_:link.signal_dbm",
           "alias": "{{term stats.link_label}} signal {{term meta.labels.bssid.keyword}}",
           "metrics": [
             {
@@ -1489,7 +1780,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND _exists_:link.signal_dbm",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND _exists_:link.signal_dbm",
           "alias": "{{term stats.link_label}} tx bitrate {{term meta.labels.bssid.keyword}}",
           "metrics": [
             {
@@ -1542,7 +1833,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND _exists_:link.signal_dbm",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\" AND _exists_:link.signal_dbm",
           "alias": "{{term stats.link_label}} rx bitrate {{term meta.labels.bssid.keyword}}",
           "metrics": [
             {
@@ -1654,7 +1945,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 42,
         "w": 24,
         "h": 8
       }
@@ -1666,7 +1957,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 41,
+        "y": 50,
         "w": 24,
         "h": 1
       },
@@ -1677,7 +1968,7 @@
       "title": "Tests ($host, $link)",
       "gridPos": {
         "x": 0,
-        "y": 42,
+        "y": 51,
         "w": 24,
         "h": 10
       },
@@ -1694,7 +1985,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\"",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND meta.id.keyword:\"$host\" AND meta.labels.endpoint.keyword:$endpoint AND stats.link_label:\"$link\"",
           "alias": "",
           "format": "table",
           "luceneQueryType": "Metric",

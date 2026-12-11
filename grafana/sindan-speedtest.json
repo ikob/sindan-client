@@ -42,6 +42,29 @@
         "description": "Exporter Metrics (prometheus_*): only the map's site coordinates (site.prom)."
       },
       {
+        "name": "target",
+        "label": "Target",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${rawds}"
+        },
+        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"stats.target\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 50}",
+        "definition": "",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "selected": true,
+          "text": "inonius",
+          "value": "inonius"
+        },
+        "allValue": null,
+        "description": "Speedtest endpoint (stats.target): inonius = iNonius, internal = the ANT server on anita (inside RIKEN)"
+      },
+      {
         "name": "link",
         "label": "Link",
         "type": "query",
@@ -115,7 +138,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND stats.link_label:$link",
           "alias": "",
           "format": "table",
           "luceneQueryType": "Metric",
@@ -264,7 +287,7 @@
                 "value": [
                   {
                     "title": "Detail of ${__data.fields.Host}",
-                    "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__data.fields.Host}&var-link=${__data.fields.Link}&${__url_time_range}"
+                    "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__data.fields.Host}&var-target=${target}&var-link=${__data.fields.Link}&${__url_time_range}"
                   }
                 ]
               }
@@ -493,7 +516,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND result.success:true AND meta.labels.ip_version.keyword:4",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND result.success:true AND meta.labels.ip_version.keyword:4",
           "metrics": [
             {
               "id": "1",
@@ -523,7 +546,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND result.success:true AND meta.labels.ip_version.keyword:4",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND result.success:true AND meta.labels.ip_version.keyword:4",
           "metrics": [
             {
               "id": "1",
@@ -553,7 +576,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND result.success:true AND meta.labels.ip_version.keyword:6",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND result.success:true AND meta.labels.ip_version.keyword:6",
           "metrics": [
             {
               "id": "1",
@@ -583,7 +606,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND result.success:true AND meta.labels.ip_version.keyword:6",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND result.success:true AND meta.labels.ip_version.keyword:6",
           "metrics": [
             {
               "id": "1",
@@ -713,7 +736,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND stats.link_label:$link AND result.success:true",
           "alias": "{{term meta.id.keyword}} {{term stats.link_label}}",
           "metrics": [
             {
@@ -775,7 +798,7 @@
           "links": [
             {
               "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
-              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-target=${target}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
             }
           ]
         },
@@ -816,7 +839,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND stats.link_label:$link AND result.success:true",
           "alias": "{{term meta.id.keyword}} {{term stats.link_label}}",
           "metrics": [
             {
@@ -878,7 +901,7 @@
           "links": [
             {
               "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
-              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-target=${target}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
             }
           ]
         },
@@ -919,7 +942,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND stats.link_label:$link AND result.success:true",
           "alias": "{{term meta.id.keyword}} {{term stats.link_label}}",
           "metrics": [
             {
@@ -981,7 +1004,7 @@
           "links": [
             {
               "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
-              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-target=${target}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
             }
           ]
         },
@@ -1022,7 +1045,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND stats.link_label:$link AND result.success:false",
+          "query": "type.keyword:sindan_speedtest_raw AND stats.target:\"$target\" AND stats.link_label:$link AND result.success:false",
           "alias": "{{term meta.id.keyword}} {{term stats.link_label}}",
           "metrics": [
             {
@@ -1084,7 +1107,7 @@
           "links": [
             {
               "title": "Detail of ${__field.labels[\"meta.id.keyword\"]}",
-              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
+              "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${__field.labels[\"meta.id.keyword\"]}&var-target=${target}&var-link=${__field.labels[\"stats.link_label\"]}&${__url_time_range}"
             }
           ]
         },
