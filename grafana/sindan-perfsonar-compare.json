@@ -1136,7 +1136,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest 100 ms p10",
           "metrics": [
             {
@@ -1169,7 +1169,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest 100 ms p90",
           "metrics": [
             {
@@ -1202,7 +1202,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest estimate",
           "metrics": [
             {
@@ -1235,7 +1235,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest reported (iNonius)",
           "metrics": [
             {
@@ -1268,7 +1268,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.dest.keyword:/ps-${site}${link}/",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.dest.keyword:/ps-${site:raw}${link:raw}/",
           "alias": "perfSONAR from {{term test.spec.source.keyword}}",
           "metrics": [
             {
@@ -1477,7 +1477,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest 100 ms p10",
           "metrics": [
             {
@@ -1510,7 +1510,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest 100 ms p90",
           "metrics": [
             {
@@ -1543,7 +1543,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest estimate",
           "metrics": [
             {
@@ -1576,7 +1576,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest reported (iNonius)",
           "metrics": [
             {
@@ -1609,7 +1609,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
           "alias": "perfSONAR to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
@@ -1831,7 +1831,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest ping IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
@@ -1872,7 +1872,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:rtt AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "query": "test.type.keyword:rtt AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
           "alias": "perfSONAR rtt to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
@@ -1916,7 +1916,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
           "alias": "owamp one-way to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
@@ -2138,7 +2138,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
           "alias": "speedtest jitter IPv{{term meta.labels.ip_version.keyword}}",
           "metrics": [
             {
@@ -2179,7 +2179,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
           "alias": "owamp stddev to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
@@ -2388,7 +2388,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
           "alias": "owamp loss to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
@@ -2600,7 +2600,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
           "alias": "retransmits to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
