@@ -1,0 +1,952 @@
+{
+  "uid": "sindan-perfsonar-compare",
+  "title": "Speedtest and perfSONAR compared",
+  "tags": [
+    "sindan",
+    "perfsonar"
+  ],
+  "description": "One node (site and link): SINDAN speedtests next to the perfSONAR mesh's throughput, delay, jitter and loss.",
+  "editable": true,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-2d",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "name": "rawds",
+        "label": "Speedtests",
+        "type": "datasource",
+        "query": "grafana-opensearch-datasource",
+        "regex": "/SINDAN Raw/",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "psds",
+        "label": "perfSONAR",
+        "type": "datasource",
+        "query": "grafana-opensearch-datasource",
+        "regex": "/perfSONAR Local/",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "site",
+        "label": "Site",
+        "type": "custom",
+        "query": "wak,ykh,tkb,kbe",
+        "current": {
+          "text": "wak",
+          "value": "wak"
+        },
+        "options": [],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "link",
+        "label": "Link",
+        "type": "custom",
+        "description": "100G: the 100G node (pod ps-<site>-100g; before the pods, the host on its 100G). 1G: the host on its management side.",
+        "query": "100G : -100g.riken.jp,1G : ()",
+        "current": {
+          "text": "100G",
+          "value": "-100g.riken.jp"
+        },
+        "options": [],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "SINDAN speedtest detail",
+      "type": "link",
+      "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=ps-${site}-100g.riken.jp&var-link=${link:text}&${__url_time_range}",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Throughput: speedtest (iNonius) and perfSONAR (mesh, iperf3) on the same scale",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Toward ps-$site ($link: speedtest download, perfSONAR received)",
+      "description": "speedtest: result.download_mbps of the SINDAN raw tests (the host before its 100G went into a pod, then the pod). perfSONAR: throughput tests whose destination is this node, per source.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "always",
+            "fillOpacity": 0,
+            "spanNulls": 36000000,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^speedtest.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "min"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "alias": "speedtest download IPv{{term meta.labels.ip_version.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.download_mbps",
+              "settings": {
+                "script": "_value * 1000000"
+              }
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.ip_version.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${psds}"
+          },
+          "queryType": "lucene",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.dest.keyword:/ps-${site}${link}/",
+          "alias": "perfSONAR from {{term test.spec.source.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.throughput"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "test.spec.source.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "From ps-$site ($link: speedtest upload, perfSONAR sent)",
+      "description": "speedtest: result.upload_mbps. perfSONAR: throughput tests whose source is this node, per destination.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "always",
+            "fillOpacity": 0,
+            "spanNulls": 36000000,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^speedtest.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "min"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "alias": "speedtest upload IPv{{term meta.labels.ip_version.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.upload_mbps",
+              "settings": {
+                "script": "_value * 1000000"
+              }
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.ip_version.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${psds}"
+          },
+          "queryType": "lucene",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "alias": "perfSONAR to {{term test.spec.dest.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.throughput"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "test.spec.dest.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "row",
+      "title": "Delay",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Round trip and one-way delay (ps-$site, $link)",
+      "description": "speedtest: ping_ms to the iNonius server. perfSONAR rtt: ping mean (s, shown in ms) from this node. owamp: one-way delay median (latencybg) from this node.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 0,
+            "spanNulls": 36000000,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^speedtest.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "min"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "alias": "speedtest ping IPv{{term meta.labels.ip_version.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.ping_ms"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.ip_version.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${psds}"
+          },
+          "queryType": "lucene",
+          "query": "test.type.keyword:rtt AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "alias": "perfSONAR rtt to {{term test.spec.dest.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.rtt.mean",
+              "settings": {
+                "script": "_value * 1000"
+              }
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "test.spec.dest.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${psds}"
+          },
+          "queryType": "lucene",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "alias": "owamp one-way to {{term test.spec.dest.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.latency.median"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "test.spec.dest.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Jitter, loss, retransmits",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Jitter (ps-$site, $link)",
+      "description": "speedtest: jitter_ms. owamp: standard deviation of the one-way delay (latencybg) from this node.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 0,
+            "spanNulls": 36000000,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^speedtest.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "min"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${rawds}"
+          },
+          "queryType": "lucene",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "alias": "speedtest jitter IPv{{term meta.labels.ip_version.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.jitter_ms"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "meta.labels.ip_version.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${psds}"
+          },
+          "queryType": "lucene",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "alias": "owamp stddev to {{term test.spec.dest.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.latency.stddev"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "test.spec.dest.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Packet loss (owamp, from ps-$site)",
+      "description": "latencybg result.packets.loss (a fraction, shown in percent) from this node, per destination.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 21,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 0,
+            "spanNulls": 36000000,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^speedtest.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "min"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${psds}"
+          },
+          "queryType": "lucene",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "alias": "owamp loss to {{term test.spec.dest.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "avg",
+              "field": "result.packets.loss",
+              "settings": {
+                "script": "_value * 100"
+              }
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "test.spec.dest.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "TCP retransmits (perfSONAR throughput, from ps-$site)",
+      "description": "result.retransmits of each throughput test from this node (iperf3 sender), per destination.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 21,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "always",
+            "fillOpacity": 0,
+            "spanNulls": 36000000,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^speedtest.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "min"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "${psds}"
+          },
+          "queryType": "lucene",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site}${link}/",
+          "alias": "retransmits to {{term test.spec.dest.keyword}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "max",
+              "field": "result.retransmits"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "test.spec.dest.keyword",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "1",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ]
+    }
+  ]
+}
