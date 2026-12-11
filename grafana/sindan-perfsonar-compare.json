@@ -39,10 +39,10 @@
         "label": "Link",
         "type": "custom",
         "description": "100G: the pod ps-<site>-100g (before the pods, the host on its 100G). 1G: the host ps-<site> on its management side.",
-        "query": "100G : -100g.riken.jp,1G : ()",
+        "query": "1G : (),100G : -100g.riken.jp",
         "current": {
-          "text": "100G",
-          "value": "-100g.riken.jp"
+          "text": "1G",
+          "value": "()"
         },
         "options": [],
         "hide": 0,
