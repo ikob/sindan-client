@@ -5,7 +5,7 @@
     "sindan",
     "perfsonar"
   ],
-  "description": "One node (site and link): SINDAN speedtests next to the perfSONAR mesh's throughput, delay, jitter and loss.",
+  "description": "One SINDAN host's speedtests (per link) over the perfSONAR mesh of one site: is it the Internet side (mesh stable, speedtest not) or the Wi-Fi (1G stable, Wi-Fi not)?",
   "editable": true,
   "schemaVersion": 39,
   "time": {
@@ -35,28 +35,59 @@
         "hide": 0
       },
       {
-        "name": "site",
-        "label": "Site",
-        "type": "custom",
-        "query": "wak,ykh,tkb,kbe",
-        "current": {
-          "text": "wak",
-          "value": "wak"
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${rawds}"
         },
-        "options": [],
-        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"meta.id.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"meta.id.keyword\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 500}",
+        "refresh": 2,
+        "sort": 1,
         "multi": false,
-        "includeAll": false
+        "includeAll": false,
+        "current": {
+          "text": "ps-kbe-100g.riken.jp",
+          "value": "ps-kbe-100g.riken.jp"
+        },
+        "hide": 0
       },
       {
         "name": "link",
         "label": "Link",
-        "type": "custom",
-        "description": "100G: the 100G node (pod ps-<site>-100g; before the pods, the host on its 100G). 1G: the host on its management side.",
-        "query": "100G : -100g.riken.jp,1G : ()",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${rawds}"
+        },
+        "description": "The host's links (stats.link_label): 100G, 1G, Wi-Fi. Several at once to compare them.",
+        "query": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
+        "definition": "{\"find\": \"terms\", \"field\": \"stats.link_label\", \"query\": \"type.keyword:sindan_speedtest_raw AND meta.id.keyword:\\\"$host\\\"\", \"size\": 500}",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
         "current": {
-          "text": "100G",
-          "value": "-100g.riken.jp"
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0
+      },
+      {
+        "name": "mesh",
+        "label": "Mesh",
+        "type": "custom",
+        "description": "The perfSONAR node and link whose mesh tests are drawn with the speedtests: 100G (pod ps-<site>-100g) or 1G (host ps-<site>). none: no mesh.",
+        "query": "none : none,wak 100G : wak-100g.riken.jp,wak 1G : wak,ykh 100G : ykh-100g.riken.jp,ykh 1G : ykh,tkb 100G : tkb-100g.riken.jp,tkb 1G : tkb,kbe 100G : kbe-100g.riken.jp,kbe 1G : kbe",
+        "current": {
+          "text": "kbe 100G",
+          "value": "kbe-100g.riken.jp"
         },
         "options": [],
         "hide": 0,
@@ -69,15 +100,15 @@
     {
       "title": "SINDAN speedtest detail",
       "type": "link",
-      "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=ps-${site}-100g.riken.jp&var-link=${link:text}&${__url_time_range}",
+      "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?var-host=${host}&${__url_time_range}",
       "icon": "dashboard"
     }
   ],
   "panels": [
     {
-      "id": 20,
+      "id": 1,
       "type": "row",
-      "title": "100G nodes on one scale: speedtest (points, bold) and the mesh (per node, average over its peers)",
+      "title": "Throughput: the speedtests of ${host} (${link}) with the mesh of ${mesh:text}",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -88,895 +119,19 @@
       "panels": []
     },
     {
-      "id": 21,
-      "type": "timeseries",
-      "title": "Toward each node: speedtest download, mesh received",
-      "description": "One panel, so one scale. speedtest: each test's result.download_mbps (IPv6, iNonius). Mesh: throughput tests whose destination is the node, averaged over the sources in each interval.",
-      "datasource": {
-        "type": "datasource",
-        "uid": "-- Mixed --"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 12,
-        "h": 9
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "min": 0,
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "pointSize": 4,
-            "showPoints": "always",
-            "fillOpacity": 0,
-            "spanNulls": 36000000,
-            "axisSoftMin": 0
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest (download|upload|ping|jitter) .*"
-            },
-            "properties": [
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.pointSize",
-                "value": 6
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "speedtest 100 ms p10"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "light-blue"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 0
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "speedtest 100 ms p90"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "light-blue"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 0
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              },
-              {
-                "id": "custom.fillBelowTo",
-                "value": "speedtest 100 ms p10"
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 30
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "speedtest estimate"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "dark-blue"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "speedtest reported (iNonius)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "purple"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 1
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    8,
-                    4
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "lastNotNull",
-            "mean",
-            "min"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-.*-100g.riken.jp/ AND stats.link_label:\"100G\" AND result.success:true",
-          "alias": "speedtest download {{term meta.id.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "result.download_mbps",
-              "settings": {
-                "script": "_value * 1000000"
-              }
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.id.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "10"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${psds}"
-          },
-          "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-.*-100g.riken.jp/ AND test.spec.dest.keyword:/ps-.*-100g.riken.jp/",
-          "alias": "mesh received {{term test.spec.dest.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "result.throughput"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "test.spec.dest.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "10"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ]
-    },
-    {
-      "id": 22,
-      "type": "timeseries",
-      "title": "From each node: speedtest upload, mesh sent",
-      "description": "speedtest: result.upload_mbps. Mesh: throughput tests whose source is the node, averaged over the destinations in each interval.",
-      "datasource": {
-        "type": "datasource",
-        "uid": "-- Mixed --"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 12,
-        "h": 9
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "min": 0,
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "pointSize": 4,
-            "showPoints": "always",
-            "fillOpacity": 0,
-            "spanNulls": 36000000,
-            "axisSoftMin": 0
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest (download|upload|ping|jitter) .*"
-            },
-            "properties": [
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.pointSize",
-                "value": 6
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "speedtest 100 ms p10"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "light-blue"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 0
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "speedtest 100 ms p90"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "light-blue"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 0
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              },
-              {
-                "id": "custom.fillBelowTo",
-                "value": "speedtest 100 ms p10"
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 30
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "speedtest estimate"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "dark-blue"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "speedtest reported (iNonius)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "purple"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 1
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    8,
-                    4
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "lastNotNull",
-            "mean",
-            "min"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-.*-100g.riken.jp/ AND stats.link_label:\"100G\" AND result.success:true",
-          "alias": "speedtest upload {{term meta.id.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "result.upload_mbps",
-              "settings": {
-                "script": "_value * 1000000"
-              }
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.id.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "10"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${psds}"
-          },
-          "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-.*-100g.riken.jp/ AND test.spec.dest.keyword:/ps-.*-100g.riken.jp/",
-          "alias": "mesh sent {{term test.spec.source.keyword}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "result.throughput"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "test.spec.source.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "10"
-              }
-            },
-            {
-              "id": "9",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "1",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ]
-    },
-    {
-      "id": 23,
-      "type": "table",
-      "title": "Spread between tests: speedtest download (100G, per node)",
-      "description": "speedtest downloads per node in the time range: tests, mean, standard deviation, CV (std / mean).",
-      "datasource": {
-        "type": "datasource",
-        "uid": "-- Mixed --"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 10,
-        "w": 10,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${rawds}"
-          },
-          "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-.*-100g.riken.jp/ AND stats.link_label:\"100G\" AND result.success:true",
-          "metrics": [
-            {
-              "id": "4",
-              "type": "count"
-            },
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "result.download_mbps",
-              "settings": {
-                "script": "_value * 1000000"
-              }
-            },
-            {
-              "id": "2",
-              "type": "extended_stats",
-              "field": "result.download_mbps",
-              "meta": {
-                "std_deviation": true
-              },
-              "settings": {
-                "sigma": "2",
-                "script": "_value * 1000000"
-              }
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "meta.id.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "20"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "renameByRegex",
-          "options": {
-            "regex": "^meta\\.id\\.keyword$",
-            "renamePattern": "node"
-          }
-        },
-        {
-          "id": "calculateField",
-          "options": {
-            "mode": "binary",
-            "binary": {
-              "left": "Extended Stats",
-              "operator": "/",
-              "right": "Average"
-            },
-            "alias": "CV",
-            "replaceFields": false
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "renameByName": {
-              "Count": "tests",
-              "Average": "mean",
-              "Extended Stats": "std dev"
-            }
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "decimals": 2
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CV"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percentunit"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "yellow",
-                      "value": 0.1
-                    },
-                    {
-                      "color": "red",
-                      "value": 0.25
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "tests"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "none"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "sortBy": [
-          {
-            "displayName": "CV",
-            "desc": true
-          }
-        ]
-      }
-    },
-    {
-      "id": 24,
-      "type": "table",
-      "title": "Spread between tests: mesh (100G, per pair)",
-      "description": "The mesh's throughput tests per pair (source to destination) in the time range: tests, mean, standard deviation, CV. Per pair, since the peers differ (ps-kbe's path is about half of the others').",
-      "datasource": {
-        "type": "datasource",
-        "uid": "-- Mixed --"
-      },
-      "gridPos": {
-        "x": 10,
-        "y": 10,
-        "w": 14,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "${psds}"
-          },
-          "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-.*-100g.riken.jp/ AND test.spec.dest.keyword:/ps-.*-100g.riken.jp/",
-          "metrics": [
-            {
-              "id": "4",
-              "type": "count"
-            },
-            {
-              "id": "1",
-              "type": "avg",
-              "field": "result.throughput"
-            },
-            {
-              "id": "2",
-              "type": "extended_stats",
-              "field": "result.throughput",
-              "meta": {
-                "std_deviation": true
-              },
-              "settings": {
-                "sigma": "2"
-              }
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "3",
-              "type": "terms",
-              "field": "test.spec.source.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "20"
-              }
-            },
-            {
-              "id": "5",
-              "type": "terms",
-              "field": "test.spec.dest.keyword",
-              "settings": {
-                "min_doc_count": "1",
-                "order": "asc",
-                "orderBy": "_term",
-                "size": "20"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "renameByRegex",
-          "options": {
-            "regex": "^test\\.spec\\.(source|dest)\\.keyword$",
-            "renamePattern": "$1"
-          }
-        },
-        {
-          "id": "calculateField",
-          "options": {
-            "mode": "binary",
-            "binary": {
-              "left": "Extended Stats",
-              "operator": "/",
-              "right": "Average"
-            },
-            "alias": "CV",
-            "replaceFields": false
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "renameByName": {
-              "Count": "tests",
-              "Average": "mean",
-              "Extended Stats": "std dev"
-            }
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "decimals": 2
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CV"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percentunit"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "yellow",
-                      "value": 0.1
-                    },
-                    {
-                      "color": "red",
-                      "value": 0.25
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "tests"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "none"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "sortBy": [
-          {
-            "displayName": "CV",
-            "desc": true
-          }
-        ]
-      }
-    },
-    {
-      "id": 1,
-      "type": "row",
-      "title": "One node (Site, Link): speedtest with its 100 ms spread, and the mesh per peer",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 18,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
       "id": 2,
       "type": "timeseries",
-      "title": "Toward ps-$site ($link: speedtest download, perfSONAR received)",
-      "description": "speedtest, as in SINDAN speedtest detail: the band is p10-p90 of the 100 ms bins of each test, estimate its steady rate, reported the value iNonius gives (the host before its 100G went into a pod, then the pod). perfSONAR: throughput tests whose destination is this node, per source.",
+      "title": "Toward ${host}: speedtest download, mesh received by ${mesh:text}",
+      "description": "speedtest, per link (colour: 100G blue, 1G green, Wi-Fi orange), as in SINDAN speedtest detail: the band is p10-p90 of the test's 100 ms bins, estimate its steady rate, reported the value iNonius gives. Mesh (perfSONAR, iperf3 30 s): tests whose destination is the Mesh node, per source. A stable mesh with a wide speedtest band points at the Internet side; a stable 1G with a wide Wi-Fi band at the Wi-Fi.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
       },
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 1,
         "w": 12,
-        "h": 9
+        "h": 10
       },
       "fieldConfig": {
         "defaults": {
@@ -995,31 +150,15 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest (download|upload|ping|jitter) .*"
-            },
-            "properties": [
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.pointSize",
-                "value": 6
-              }
-            ]
-          },
-          {
-            "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p10"
+              "options": "speedtest 100G 100 ms p10"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -1029,20 +168,28 @@
               {
                 "id": "custom.showPoints",
                 "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p90"
+              "options": "speedtest 100G 100 ms p90"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -1055,18 +202,18 @@
               },
               {
                 "id": "custom.fillBelowTo",
-                "value": "speedtest 100 ms p10"
+                "value": "speedtest 100G 100 ms p10"
               },
               {
                 "id": "custom.fillOpacity",
-                "value": 30
+                "value": 25
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest estimate"
+              "options": "speedtest 100G estimate"
             },
             "properties": [
               {
@@ -1085,14 +232,14 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest 100G reported (iNonius)"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "purple"
+                  "fixedColor": "dark-blue"
                 }
               },
               {
@@ -1110,17 +257,311 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 1G 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest Wi-Fi 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(mesh|owamp|rtt|retransmits) .*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
           }
         ]
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
             "lastNotNull",
             "mean",
-            "min"
+            "min",
+            "max"
           ]
         },
         "tooltip": {
@@ -1136,8 +577,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest 100 ms p10",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}} 100 ms p10",
           "metrics": [
             {
               "id": "1",
@@ -1149,6 +590,17 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "stats.link_label",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -1169,8 +621,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest 100 ms p90",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}} 100 ms p90",
           "metrics": [
             {
               "id": "1",
@@ -1182,6 +634,17 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "stats.link_label",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -1202,8 +665,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest estimate",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}} estimate",
           "metrics": [
             {
               "id": "1",
@@ -1215,6 +678,17 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "stats.link_label",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -1235,8 +709,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest reported (iNonius)",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}} reported (iNonius)",
           "metrics": [
             {
               "id": "1",
@@ -1248,6 +722,17 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "stats.link_label",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -1268,8 +753,8 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.dest.keyword:/ps-${site:raw}${link:raw}/",
-          "alias": "perfSONAR from {{term test.spec.source.keyword}}",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.dest.keyword:/ps-${mesh:raw}/",
+          "alias": "mesh from {{term test.spec.source.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -1307,17 +792,17 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "From ps-$site ($link: speedtest upload, perfSONAR sent)",
-      "description": "speedtest, as in SINDAN speedtest detail (band p10-p90 of the 100 ms bins, estimate, reported). perfSONAR: throughput tests whose source is this node, per destination.",
+      "title": "From ${host}: speedtest upload, mesh sent by ${mesh:text}",
+      "description": "speedtest, per link (colour: 100G blue, 1G green, Wi-Fi orange), as in SINDAN speedtest detail: the band is p10-p90 of the test's 100 ms bins, estimate its steady rate, reported the value iNonius gives. Mesh: tests whose source is the Mesh node, per destination.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
       },
       "gridPos": {
         "x": 12,
-        "y": 19,
+        "y": 1,
         "w": 12,
-        "h": 9
+        "h": 10
       },
       "fieldConfig": {
         "defaults": {
@@ -1336,31 +821,15 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest (download|upload|ping|jitter) .*"
-            },
-            "properties": [
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.pointSize",
-                "value": 6
-              }
-            ]
-          },
-          {
-            "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p10"
+              "options": "speedtest 100G 100 ms p10"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -1370,20 +839,28 @@
               {
                 "id": "custom.showPoints",
                 "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p90"
+              "options": "speedtest 100G 100 ms p90"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -1396,18 +873,18 @@
               },
               {
                 "id": "custom.fillBelowTo",
-                "value": "speedtest 100 ms p10"
+                "value": "speedtest 100G 100 ms p10"
               },
               {
                 "id": "custom.fillOpacity",
-                "value": 30
+                "value": 25
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest estimate"
+              "options": "speedtest 100G estimate"
             },
             "properties": [
               {
@@ -1426,14 +903,14 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest 100G reported (iNonius)"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "purple"
+                  "fixedColor": "dark-blue"
                 }
               },
               {
@@ -1451,17 +928,311 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 1G 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest Wi-Fi 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(mesh|owamp|rtt|retransmits) .*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
           }
         ]
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
             "lastNotNull",
             "mean",
-            "min"
+            "min",
+            "max"
           ]
         },
         "tooltip": {
@@ -1477,8 +1248,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest 100 ms p10",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}} 100 ms p10",
           "metrics": [
             {
               "id": "1",
@@ -1490,6 +1261,17 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "stats.link_label",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -1510,8 +1292,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest 100 ms p90",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}} 100 ms p90",
           "metrics": [
             {
               "id": "1",
@@ -1523,6 +1305,17 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "stats.link_label",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -1543,8 +1336,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest estimate",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}} estimate",
           "metrics": [
             {
               "id": "1",
@@ -1556,6 +1349,17 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "stats.link_label",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -1576,8 +1380,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest reported (iNonius)",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}} reported (iNonius)",
           "metrics": [
             {
               "id": "1",
@@ -1589,6 +1393,17 @@
             }
           ],
           "bucketAggs": [
+            {
+              "id": "3",
+              "type": "terms",
+              "field": "stats.link_label",
+              "settings": {
+                "min_doc_count": "1",
+                "order": "asc",
+                "orderBy": "_term",
+                "size": "10"
+              }
+            },
             {
               "id": "9",
               "type": "date_histogram",
@@ -1609,8 +1424,8 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
-          "alias": "perfSONAR to {{term test.spec.dest.keyword}}",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${mesh:raw}/",
+          "alias": "mesh to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -1652,7 +1467,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 11,
         "w": 24,
         "h": 1
       },
@@ -1661,17 +1476,17 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Round trip and one-way delay (ps-$site, $link)",
-      "description": "speedtest: ping_ms to the iNonius server. perfSONAR rtt: ping mean (s, shown in ms) from this node. owamp: one-way delay median (latencybg) from this node.",
+      "title": "Round trip and one-way delay (${host}; mesh from ${mesh:text})",
+      "description": "speedtest: ping_ms to the iNonius server, per link. rtt: perfSONAR ping mean (s, shown in ms) from the Mesh node. owamp: one-way delay median (latencybg) from the Mesh node.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
       },
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 12,
         "w": 24,
-        "h": 9
+        "h": 10
       },
       "fieldConfig": {
         "defaults": {
@@ -1690,31 +1505,15 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest (download|upload|ping|jitter) .*"
-            },
-            "properties": [
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.pointSize",
-                "value": 6
-              }
-            ]
-          },
-          {
-            "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p10"
+              "options": "speedtest 100G 100 ms p10"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -1724,20 +1523,28 @@
               {
                 "id": "custom.showPoints",
                 "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p90"
+              "options": "speedtest 100G 100 ms p90"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -1750,18 +1557,18 @@
               },
               {
                 "id": "custom.fillBelowTo",
-                "value": "speedtest 100 ms p10"
+                "value": "speedtest 100G 100 ms p10"
               },
               {
                 "id": "custom.fillOpacity",
-                "value": 30
+                "value": 25
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest estimate"
+              "options": "speedtest 100G estimate"
             },
             "properties": [
               {
@@ -1780,14 +1587,14 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest 100G reported (iNonius)"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "purple"
+                  "fixedColor": "dark-blue"
                 }
               },
               {
@@ -1805,17 +1612,311 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 1G 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest Wi-Fi 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(mesh|owamp|rtt|retransmits) .*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
           }
         ]
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
             "lastNotNull",
             "mean",
-            "min"
+            "min",
+            "max"
           ]
         },
         "tooltip": {
@@ -1831,8 +1932,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest ping IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}}",
           "metrics": [
             {
               "id": "1",
@@ -1844,7 +1945,7 @@
             {
               "id": "3",
               "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
+              "field": "stats.link_label",
               "settings": {
                 "min_doc_count": "1",
                 "order": "asc",
@@ -1872,8 +1973,8 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:rtt AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
-          "alias": "perfSONAR rtt to {{term test.spec.dest.keyword}}",
+          "query": "test.type.keyword:rtt AND result.succeeded:true AND test.spec.source.keyword:/ps-${mesh:raw}/",
+          "alias": "rtt to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -1916,8 +2017,8 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
-          "alias": "owamp one-way to {{term test.spec.dest.keyword}}",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${mesh:raw}/",
+          "alias": "owamp to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -1959,7 +2060,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 22,
         "w": 24,
         "h": 1
       },
@@ -1968,17 +2069,17 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Jitter (ps-$site, $link)",
-      "description": "speedtest: jitter_ms. owamp: standard deviation of the one-way delay (latencybg) from this node.",
+      "title": "Jitter (${host}; owamp from ${mesh:text})",
+      "description": "speedtest: jitter_ms, per link. owamp: standard deviation of the one-way delay (latencybg) from the Mesh node.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 23,
         "w": 8,
-        "h": 9
+        "h": 10
       },
       "fieldConfig": {
         "defaults": {
@@ -1997,31 +2098,15 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest (download|upload|ping|jitter) .*"
-            },
-            "properties": [
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.pointSize",
-                "value": 6
-              }
-            ]
-          },
-          {
-            "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p10"
+              "options": "speedtest 100G 100 ms p10"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -2031,20 +2116,28 @@
               {
                 "id": "custom.showPoints",
                 "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p90"
+              "options": "speedtest 100G 100 ms p90"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -2057,18 +2150,18 @@
               },
               {
                 "id": "custom.fillBelowTo",
-                "value": "speedtest 100 ms p10"
+                "value": "speedtest 100G 100 ms p10"
               },
               {
                 "id": "custom.fillOpacity",
-                "value": 30
+                "value": 25
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest estimate"
+              "options": "speedtest 100G estimate"
             },
             "properties": [
               {
@@ -2087,14 +2180,14 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest 100G reported (iNonius)"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "purple"
+                  "fixedColor": "dark-blue"
                 }
               },
               {
@@ -2112,17 +2205,311 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 1G 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest Wi-Fi 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(mesh|owamp|rtt|retransmits) .*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
           }
         ]
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
             "lastNotNull",
             "mean",
-            "min"
+            "min",
+            "max"
           ]
         },
         "tooltip": {
@@ -2138,8 +2525,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest jitter IPv{{term meta.labels.ip_version.keyword}}",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:\"${host}\" AND stats.link_label:(${link:lucene}) AND result.success:true",
+          "alias": "speedtest {{term stats.link_label}}",
           "metrics": [
             {
               "id": "1",
@@ -2151,7 +2538,7 @@
             {
               "id": "3",
               "type": "terms",
-              "field": "meta.labels.ip_version.keyword",
+              "field": "stats.link_label",
               "settings": {
                 "min_doc_count": "1",
                 "order": "asc",
@@ -2179,8 +2566,8 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
-          "alias": "owamp stddev to {{term test.spec.dest.keyword}}",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${mesh:raw}/",
+          "alias": "owamp to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -2218,17 +2605,17 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Packet loss (owamp, from ps-$site)",
-      "description": "latencybg result.packets.loss (a fraction, shown in percent) from this node, per destination.",
+      "title": "Packet loss (owamp, from ${mesh:text})",
+      "description": "latencybg result.packets.loss (a fraction, shown in percent), per destination.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
       },
       "gridPos": {
         "x": 8,
-        "y": 39,
+        "y": 23,
         "w": 8,
-        "h": 9
+        "h": 10
       },
       "fieldConfig": {
         "defaults": {
@@ -2247,31 +2634,15 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest (download|upload|ping|jitter) .*"
-            },
-            "properties": [
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.pointSize",
-                "value": 6
-              }
-            ]
-          },
-          {
-            "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p10"
+              "options": "speedtest 100G 100 ms p10"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -2281,20 +2652,28 @@
               {
                 "id": "custom.showPoints",
                 "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p90"
+              "options": "speedtest 100G 100 ms p90"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -2307,18 +2686,18 @@
               },
               {
                 "id": "custom.fillBelowTo",
-                "value": "speedtest 100 ms p10"
+                "value": "speedtest 100G 100 ms p10"
               },
               {
                 "id": "custom.fillOpacity",
-                "value": 30
+                "value": 25
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest estimate"
+              "options": "speedtest 100G estimate"
             },
             "properties": [
               {
@@ -2337,14 +2716,14 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest 100G reported (iNonius)"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "purple"
+                  "fixedColor": "dark-blue"
                 }
               },
               {
@@ -2362,17 +2741,311 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 1G 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest Wi-Fi 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(mesh|owamp|rtt|retransmits) .*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
           }
         ]
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
             "lastNotNull",
             "mean",
-            "min"
+            "min",
+            "max"
           ]
         },
         "tooltip": {
@@ -2388,8 +3061,8 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
-          "alias": "owamp loss to {{term test.spec.dest.keyword}}",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${mesh:raw}/",
+          "alias": "owamp to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
               "id": "1",
@@ -2430,17 +3103,17 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "TCP retransmits (perfSONAR throughput, from ps-$site)",
-      "description": "result.retransmits of each throughput test from this node (iperf3 sender), per destination.",
+      "title": "TCP retransmits (mesh, from ${mesh:text})",
+      "description": "result.retransmits of each throughput test (iperf3 sender), per destination.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
       },
       "gridPos": {
         "x": 16,
-        "y": 39,
+        "y": 23,
         "w": 8,
-        "h": 9
+        "h": 10
       },
       "fieldConfig": {
         "defaults": {
@@ -2459,31 +3132,15 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^speedtest (download|upload|ping|jitter) .*"
-            },
-            "properties": [
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.pointSize",
-                "value": 6
-              }
-            ]
-          },
-          {
-            "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p10"
+              "options": "speedtest 100G 100 ms p10"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -2493,20 +3150,28 @@
               {
                 "id": "custom.showPoints",
                 "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest 100 ms p90"
+              "options": "speedtest 100G 100 ms p90"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
+                  "fixedColor": "blue"
                 }
               },
               {
@@ -2519,18 +3184,18 @@
               },
               {
                 "id": "custom.fillBelowTo",
-                "value": "speedtest 100 ms p10"
+                "value": "speedtest 100G 100 ms p10"
               },
               {
                 "id": "custom.fillOpacity",
-                "value": 30
+                "value": 25
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest estimate"
+              "options": "speedtest 100G estimate"
             },
             "properties": [
               {
@@ -2549,14 +3214,14 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest 100G reported (iNonius)"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "purple"
+                  "fixedColor": "dark-blue"
                 }
               },
               {
@@ -2574,17 +3239,311 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 100G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest 1G 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest 1G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi 100 ms p90"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "speedtest Wi-Fi 100 ms p10"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi estimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi reported (iNonius)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "speedtest Wi-Fi"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(mesh|owamp|rtt|retransmits) .*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
           }
         ]
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
             "lastNotNull",
             "mean",
-            "min"
+            "min",
+            "max"
           ]
         },
         "tooltip": {
@@ -2600,7 +3559,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${mesh:raw}/",
           "alias": "retransmits to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
