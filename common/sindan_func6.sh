@@ -347,6 +347,11 @@ function get_link_snapshot() {
            END { printf "%s\037%s\037%s\037%s\037%s\037%s\n", s, b, f, g, t, r }')
   fi
   speed=$(cat "/sys/class/net/$dev/speed" 2>/dev/null)
+  # A container whose /sys is not of its network namespace (podman with a
+  # user namespace shows the host's) has no $dev there: ask ethtool, which
+  # needs no privilege to read the link settings.
+  [ -n "$speed" ] || speed=$(ethtool "$dev" 2>/dev/null |
+    sed -n 's/^[[:space:]]*Speed: \([0-9]*\)Mb\/s$/\1/p')
   [[ $speed =~ ^[0-9]+$ ]] && [ "$speed" -gt 0 ] || speed=""
   printf '%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\n' "$ssid" "$bssid" "$freq" "$sig" "$tx" "$rx" "$speed"
 }

@@ -127,8 +127,15 @@ function get_ether_mediatype() {
     return 1
   fi
   local speed duplex
-  speed=$(cat /sys/class/net/"$1"/speed)
-  duplex=$(cat /sys/class/net/"$1"/duplex)
+  if [ -e /sys/class/net/"$1"/speed ]; then
+    speed=$(cat /sys/class/net/"$1"/speed)
+    duplex=$(cat /sys/class/net/"$1"/duplex)
+  else
+    # Not in this /sys (a container with a user namespace sees the host's):
+    # ethtool reads the link settings without privilege.
+    speed=$(ethtool "$1" 2>/dev/null | sed -n 's/^[[:space:]]*Speed: \([0-9]*\)Mb\/s$/\1/p')
+    duplex=$(ethtool "$1" 2>/dev/null | sed -n 's/^[[:space:]]*Duplex: //p' | tr '[:upper:]' '[:lower:]')
+  fi
   echo "${speed}_${duplex}"
   return $?
 }
