@@ -173,8 +173,34 @@ function speedtest_window_bytes() {
   printf '%s' "${val:-$def}"
 }
 
+# Extra inonius_v3cli arguments for one endpoint, from ST_SRV_ARGS:
+# "<url>|<arguments>" entries separated by ";", e.g.
+# "https://st.example:8443/|-k --ipv4-endpoint https://st.example:8443/v4".
+# Prints nothing for an endpoint without an entry.
+# speedtest_srv_args <url>
+function speedtest_srv_args() {
+  local e IFS=';'
+  for e in ${ST_SRV_ARGS-}; do
+    e="${e#"${e%%[![:space:]]*}"}"
+    [ "${e%%|*}" = "$1" ] && { printf '%s' "${e#*|}"; return 0; }
+  done
+}
+
+# The name of an endpoint for the label meta.labels.target, from
+# ST_SRV_TARGETS: <url>=<name> pairs separated by spaces, e.g.
+# "https://api.inonius.net/=inonius https://st.example:8443/=internal".
+# Prints nothing for an endpoint without a name (no label).
+# speedtest_target <url>
+function speedtest_target() {
+  local e
+  for e in ${ST_SRV_TARGETS-}; do
+    [ "${e%=*}" = "$1" ] && { printf '%s' "${e##*=}"; return 0; }
+  done
+}
+
 # Do iNonius speedtest to the target URL using inonius_v3cli, bound to the
-# given interface when one is given (default: the routing table decides).
+# given interface when one is given (default: the routing table decides),
+# with the endpoint's extra arguments from ST_SRV_ARGS.
 # The byte-count windows are speedtest_window_bytes long when the client
 # records them (the ant fork has --window-bytes; others run without).
 # do_speedtest <target_url> [<devname>]
@@ -183,16 +209,17 @@ function do_speedtest() {
     echo "ERROR: do_speedtest <target_url> [<devname>]." 1>&2
     return 1
   fi
-  local wb=() n
+  local wb=() xa=() n
   n=$(speedtest_window_bytes "${2:-}")
   if [[ $n =~ ^[0-9]+$ ]] &&
      ./bin/inonius_v3cli --help 2>&1 | grep -q -e '--window-bytes'; then
     wb=(--window-bytes "$n")
   fi
+  read -r -a xa <<< "$(speedtest_srv_args "$1")"
   if [ -n "${2:-}" ]; then
-    ./bin/inonius_v3cli -e "$1" -i "$2" ${wb[@]+"${wb[@]}"} --json
+    ./bin/inonius_v3cli -e "$1" -i "$2" ${xa[@]+"${xa[@]}"} ${wb[@]+"${wb[@]}"} --json
   else
-    ./bin/inonius_v3cli -e "$1" ${wb[@]+"${wb[@]}"} --json
+    ./bin/inonius_v3cli -e "$1" ${xa[@]+"${xa[@]}"} ${wb[@]+"${wb[@]}"} --json
   fi
   return $?
 }
@@ -444,7 +471,8 @@ function write_speedtest_raw() {
     return 1
   fi
   local ep=$1 dev=$2 json=$3 link=${4:-} dir=$ST_RAW_DIR after="{}"
-  local lssid lbssid lfreq lsig ltx lrx lspeed v name tmp
+  local lssid lbssid lfreq lsig ltx lrx lspeed v name tmp target
+  target=$(speedtest_target "$ep")
   [ -n "${5:-}" ] && after=$(link_json "$5")
   IFS=$'\x1f' read -r lssid lbssid lfreq lsig ltx lrx lspeed <<< "$link"
   mkdir -p "$dir" || return 1
@@ -457,7 +485,7 @@ function write_speedtest_raw() {
     [[ $name =~ ^[0-9]+$ ]] || continue
     name="$dir/$name-$dev-ipv$v.json"
     tmp=$(mktemp "$dir/.raw.XXXXXX") || return 1
-    if jq -c --arg v "$v" --arg ep "$ep" --arg dev "$dev" --argjson after "$after" \
+    if jq -c --arg v "$v" --arg ep "$ep" --arg dev "$dev" --arg target "$target" --argjson after "$after" \
           --arg ssid "$lssid" --arg bssid "$lbssid" --arg freq "$lfreq" \
           --arg sig "$lsig" --arg tx "$ltx" --arg rx "$lrx" --arg speed "$lspeed" '
         def num: if test("^-?[0-9.]+$") then tonumber else null end;
@@ -465,9 +493,10 @@ function write_speedtest_raw() {
         | [$d.result[]? | select((.speedtest_type // "" | ascii_downcase) == $k)][0] as $r
         | {"@timestamp": (($r.timestamp // $d.timestamp) | todate),
            type: "sindan_speedtest_raw",
-           meta: {labels: {endpoint: $ep, interface: $dev, ip_version: $v,
-                           server: ($r.server // ""), org: ($d[$k + "_info"].org // ""),
-                           ssid: $ssid, bssid: $bssid}},
+           meta: {labels: ({endpoint: $ep, interface: $dev, ip_version: $v,
+                            server: ($r.server // ""), org: ($d[$k + "_info"].org // ""),
+                            ssid: $ssid, bssid: $bssid}
+                           + (if $target != "" then {target: $target} else {} end))},
            result: ({success: true, timestamp: $r.timestamp, download_mbps: $r.download,
                      upload_mbps: $r.upload, ping_ms: $r.ping, jitter_ms: $r.jitter,
                      mss: $d[$k + "_info"].mss} | with_entries(select(.value != null))),
@@ -496,20 +525,22 @@ function write_speedtest_raw_failure() {
     return 1
   fi
   local ep=$1 dev=$2 st=$3 link=${4:-} dir=$ST_RAW_DIR after="{}"
-  local lssid lbssid lfreq lsig ltx lrx lspeed now tmp
+  local lssid lbssid lfreq lsig ltx lrx lspeed now tmp target
+  target=$(speedtest_target "$ep")
   [ -n "${5:-}" ] && after=$(link_json "$5")
   IFS=$'\x1f' read -r lssid lbssid lfreq lsig ltx lrx lspeed <<< "$link"
   mkdir -p "$dir" || return 1
   find "$dir" -maxdepth 1 -name '*.json' -mtime +"${ST_RAW_KEEP_DAYS:-7}" -delete 2>/dev/null
   now=$(date +%s)
   tmp=$(mktemp "$dir/.raw.XXXXXX") || return 1
-  if jq -n -c --argjson now "$now" --arg st "$st" --arg ep "$ep" --arg dev "$dev" --argjson after "$after" \
+  if jq -n -c --argjson now "$now" --arg st "$st" --arg ep "$ep" --arg dev "$dev" --arg target "$target" --argjson after "$after" \
         --arg ssid "$lssid" --arg bssid "$lbssid" --arg freq "$lfreq" \
         --arg sig "$lsig" --arg tx "$ltx" --arg rx "$lrx" --arg speed "$lspeed" '
       def num: if test("^-?[0-9.]+$") then tonumber else null end;
       {"@timestamp": ($now | todate),
        type: "sindan_speedtest_raw",
-       meta: {labels: {endpoint: $ep, interface: $dev, ssid: $ssid, bssid: $bssid}},
+       meta: {labels: ({endpoint: $ep, interface: $dev, ssid: $ssid, bssid: $bssid}
+                       + (if $target != "" then {target: $target} else {} end))},
        result: ({success: false, timestamp: $now, exit_status: ($st | num)}
                 | with_entries(select(.value != null))),
        link: ({speed_mbps: ($speed | num), tx_bitrate_mbps: ($tx | num),

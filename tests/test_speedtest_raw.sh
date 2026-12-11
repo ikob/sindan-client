@@ -141,4 +141,30 @@ test_no_window_bytes_for_a_client_without_it() {
   assert_eq "-e https://x/ -i eth1 --json" "$(cd "$T/st" && set -u && do_speedtest https://x/ eth1)" "upstream"
 }
 
+test_extra_args_per_endpoint() {
+  load_funcs funcb func6
+  fake_v3cli "  --window-bytes int   window"
+  ST_WINDOW_BYTES=""
+  ST_SRV_ARGS="https://st:8443/|-k --ipv4-endpoint https://st:8443/v4; https://y/|-q"
+  assert_eq "-e https://st:8443/ -i eth1 -k --ipv4-endpoint https://st:8443/v4 --json" \
+    "$(cd "$T/st" && set -u && do_speedtest https://st:8443/ eth1)" "internal"
+  assert_eq "-e https://y/ -q --json" "$(cd "$T/st" && do_speedtest https://y/)" "second entry"
+  assert_eq "-e https://x/ --json" "$(cd "$T/st" && set -u && do_speedtest https://x/)" "no entry"
+  unset ST_SRV_ARGS
+  assert_eq "-e https://x/ --json" "$(cd "$T/st" && set -u && do_speedtest https://x/)" "unset"
+}
+
+test_target_label_from_the_endpoint_name() {
+  setup_raw
+  ST_SRV_TARGETS="https://api.example/=inonius https://st:8443/=internal"
+  write_speedtest_raw https://st:8443/ eth1 "$RAW_JSON"
+  assert_eq "internal internal" \
+    "$(jq -r .meta.labels.target "$ST_RAW_DIR"/1796423100-eth1-ipv4.json "$ST_RAW_DIR"/1796423050-eth1-ipv6.json | tr '\n' ' ' | sed 's/ $//')" "both documents"
+  write_speedtest_raw_failure https://st:8443/ eth1 3
+  assert_eq "internal" "$(jq -r .meta.labels.target "$ST_RAW_DIR"/*-eth1-failed.json)" "failure"
+  rm -f "$ST_RAW_DIR"/*.json
+  write_speedtest_raw https://other/ eth1 "$RAW_JSON"
+  assert_eq "false" "$(jq '.meta.labels | has("target")' "$ST_RAW_DIR"/1796423100-eth1-ipv4.json)" "unnamed: no label"
+}
+
 run_tests

@@ -127,6 +127,16 @@ readonly ST_RAW_KEEP_DAYS=7
 # ms: 1 MiB is ~9 ms at 1 Gbit/s, ~200 ms at 40 Mbit/s, but 1 ms at 8 Gbit/s
 # (take 10 MiB there). Empty: the client's own default.
 readonly ST_WINDOW_BYTES=1048576
+# extra inonius_v3cli arguments per endpoint of ST_SRVS: "<url>|<arguments>"
+# entries separated by ";", e.g. for an internal server that also serves the
+# client-info API, with a self-signed certificate:
+# "https://st.example:8443/|-k --ipv4-endpoint https://st.example:8443/v4 --ipv6-endpoint https://st.example:8443/v6"
+readonly ST_SRV_ARGS=""
+# names of the endpoints, the label meta.labels.target of their raw
+# documents: <url>=<name> pairs separated by spaces, e.g.
+# "https://api.inonius.net/=inonius https://st.example:8443/=internal".
+# Empty: no label.
+readonly ST_SRV_TARGETS=""
 
 # upload urls
 readonly URL_CAMPAIGN="http://fluentd.sindan-net.com:8888/sindan.log_campaign"
