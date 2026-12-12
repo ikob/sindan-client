@@ -5,7 +5,7 @@
     "sindan",
     "perfsonar"
   ],
-  "description": "The four sites side by side: speedtests (Internet) next to the perfSONAR mesh (inside) on one link.",
+  "description": "The four sites side by side: speedtests ($target) next to the perfSONAR mesh (inside) on one link.",
   "editable": true,
   "schemaVersion": 39,
   "time": {
@@ -33,6 +33,29 @@
         "regex": "/perfSONAR Local/",
         "current": {},
         "hide": 0
+      },
+      {
+        "name": "target",
+        "label": "Target",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-opensearch-datasource",
+          "uid": "${rawds}"
+        },
+        "hide": 0,
+        "query": "{\"find\": \"terms\", \"field\": \"stats.target\", \"query\": \"type.keyword:sindan_speedtest_raw\", \"size\": 50}",
+        "definition": "",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "selected": true,
+          "text": "inonius",
+          "value": "inonius"
+        },
+        "allValue": null,
+        "description": "Speedtest endpoint (stats.target): inonius = iNonius, internal = the ANT server on anita (inside RIKEN)"
       },
       {
         "name": "link",
@@ -73,7 +96,7 @@
     {
       "title": "SINDAN speedtest detail",
       "type": "link",
-      "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?${__url_time_range}",
+      "url": "/d/sindan-speedtest-detail/sindan-speedtest-detail?${__url_time_range}&var-target=${target}",
       "icon": "dashboard"
     }
   ],
@@ -81,7 +104,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Toward each site ($link): speedtest download (Internet) and the mesh received (inside)",
+      "title": "Toward each site ($link): speedtest download ($target) and the mesh received (inside)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -94,7 +117,7 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Toward ps-$site ($link)",
+      "title": "Toward ps-$site ($link, $target)",
       "description": "speedtest, as in SINDAN speedtest detail: the band is p10-p90 of each test's 100 ms bins, estimate its steady rate, reported the value iNonius gives. Mesh (perfSONAR, iperf3 30 s): tests whose destination is this site's node, per source. A stable mesh with a wide speedtest band points at the Internet side.",
       "datasource": {
         "type": "datasource",
@@ -200,7 +223,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest reported"
             },
             "properties": [
               {
@@ -270,7 +293,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
           "alias": "speedtest 100 ms p10",
           "metrics": [
             {
@@ -303,7 +326,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
           "alias": "speedtest 100 ms p90",
           "metrics": [
             {
@@ -336,7 +359,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
           "alias": "speedtest estimate",
           "metrics": [
             {
@@ -369,8 +392,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest reported (iNonius)",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
+          "alias": "speedtest reported",
           "metrics": [
             {
               "id": "1",
@@ -402,7 +425,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.dest.keyword:/ps-${site:raw}${link:raw}/",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.dest.keyword:/ps-${site:raw}${link:raw}/ AND NOT test.spec.source.keyword:\"172.27.160.35\"",
           "alias": "mesh from {{term test.spec.source.keyword}}",
           "metrics": [
             {
@@ -441,7 +464,7 @@
     {
       "id": 3,
       "type": "row",
-      "title": "From each site ($link): speedtest upload and the mesh sent",
+      "title": "From each site ($link, $target): speedtest upload and the mesh sent",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -454,7 +477,7 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "From ps-$site ($link)",
+      "title": "From ps-$site ($link, $target)",
       "description": "speedtest, as in SINDAN speedtest detail: the band is p10-p90 of each test's 100 ms bins, estimate its steady rate, reported the value iNonius gives. Mesh: tests whose source is this site's node, per destination.",
       "datasource": {
         "type": "datasource",
@@ -560,7 +583,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest reported"
             },
             "properties": [
               {
@@ -630,7 +653,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
           "alias": "speedtest 100 ms p10",
           "metrics": [
             {
@@ -663,7 +686,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
           "alias": "speedtest 100 ms p90",
           "metrics": [
             {
@@ -696,7 +719,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
           "alias": "speedtest estimate",
           "metrics": [
             {
@@ -729,8 +752,8 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
-          "alias": "speedtest reported (iNonius)",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
+          "alias": "speedtest reported",
           "metrics": [
             {
               "id": "1",
@@ -762,7 +785,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
+          "query": "test.type.keyword:throughput AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/ AND NOT test.spec.source.keyword:\"172.27.160.35\"",
           "alias": "mesh to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
@@ -801,7 +824,7 @@
     {
       "id": 5,
       "type": "row",
-      "title": "Delay from each site ($link): speedtest ping, mesh rtt and owamp one-way",
+      "title": "Delay from each site ($link, $target): speedtest ping, mesh rtt and owamp one-way",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -814,8 +837,8 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Delay ps-$site ($link)",
-      "description": "speedtest: ping_ms to the iNonius server. rtt: perfSONAR ping mean (s, shown in ms) per destination. owamp: one-way delay median (latencybg) per destination.",
+      "title": "Delay ps-$site ($link, $target)",
+      "description": "speedtest: ping_ms to the speedtest server (Target: inonius or internal). rtt: perfSONAR ping mean (s, shown in ms) per destination. owamp: one-way delay median (latencybg) per destination.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
@@ -920,7 +943,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "speedtest reported (iNonius)"
+              "options": "speedtest reported"
             },
             "properties": [
               {
@@ -990,7 +1013,7 @@
             "uid": "${rawds}"
           },
           "queryType": "lucene",
-          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true",
+          "query": "type.keyword:sindan_speedtest_raw AND meta.id.keyword:/ps-${site:raw}(-100g)?.riken.jp/ AND stats.link_label:\"${link:text}\" AND result.success:true AND stats.target:\"$target\"",
           "alias": "speedtest ping",
           "metrics": [
             {
@@ -1020,7 +1043,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:rtt AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
+          "query": "test.type.keyword:rtt AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/ AND NOT test.spec.source.keyword:\"172.27.160.35\"",
           "alias": "rtt to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
@@ -1064,7 +1087,7 @@
             "uid": "${psds}"
           },
           "queryType": "lucene",
-          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/",
+          "query": "test.type.keyword:latencybg AND result.succeeded:true AND test.spec.source.keyword:/ps-${site:raw}${link:raw}/ AND NOT test.spec.source.keyword:\"172.27.160.35\"",
           "alias": "owamp to {{term test.spec.dest.keyword}}",
           "metrics": [
             {
